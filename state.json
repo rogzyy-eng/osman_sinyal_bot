@@ -1,4 +1,25 @@
 {
+ "defter": {
+  "anahtar": "1a007c100503",
+  "kar": 0.0
+ },
  "gunluk_ozet": "2026-11-29",
- "sent": {}
+ "hesap_son_iyi": {
+  "acik_islemler": [
+   {
+    "coin": "PENGUUSDT",
+    "yon": "LONG"
+   },
+   {
+    "coin": "FILUSDT",
+    "yon": "LONG"
+   }
+  ],
+  "bakiye": 4874.9,
+  "guncelleme": "2026-11-29 22:25",
+  "guncelleme_ts": 1795980300.0
+ },
+ "sent": {},
+ "sinyaller": [],
+ "uyari": {}
 }
