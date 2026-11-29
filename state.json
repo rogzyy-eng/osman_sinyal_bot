@@ -30,6 +30,26 @@
    "tp1": 1680.0,
    "tp2": 1701.87,
    "ts": 1795985805
+  },
+  "FILUSDT|SHORT": {
+   "at": "30.11.2026 00:39",
+   "entry": 0.5104,
+   "setup": "breakout",
+   "sl": 0.513,
+   "tf": "5m",
+   "tp1": 0.5049,
+   "tp2": 0.5012,
+   "ts": 1795988349
+  },
+  "NEARUSDT|SHORT": {
+   "at": "30.11.2026 00:39",
+   "entry": 2.94,
+   "setup": "breakout",
+   "sl": 2.957,
+   "tf": "5m",
+   "tp1": 2.902,
+   "tp2": 2.855,
+   "ts": 1795988349
   }
  },
  "sinyaller": [
@@ -155,6 +175,64 @@
    "zone": [
     1658.88,
     1663.04
+   ]
+  },
+  {
+   "at": "30.11.2026 00:39",
+   "atr": 0.0022223620685981674,
+   "breakout_time": "00:30",
+   "durum": "izleniyor",
+   "entry": 0.5104,
+   "id": "FILUSDT|SHORT|1795988349",
+   "rr1": 1.69,
+   "rr2": 2.92,
+   "setup": "breakout",
+   "setup_tr": "Taze kırılım, geri teste limit",
+   "side": "SHORT",
+   "sl": 0.513,
+   "son_kontrol": 1795989072,
+   "sonuc": null,
+   "step": null,
+   "symbol": "FILUSDT",
+   "tf": "5m",
+   "tick": 0.0001,
+   "touches": 8,
+   "tp1": 0.5049,
+   "tp2": 0.5012,
+   "ts": 1795988349,
+   "vol_mult": 10.19,
+   "zone": [
+    0.5104,
+    0.5123
+   ]
+  },
+  {
+   "at": "30.11.2026 00:39",
+   "atr": 0.013638522277047102,
+   "breakout_time": "00:30",
+   "durum": "izleniyor",
+   "entry": 2.94,
+   "id": "NEARUSDT|SHORT|1795988349",
+   "rr1": 1.84,
+   "rr2": 4.27,
+   "setup": "breakout",
+   "setup_tr": "Taze kırılım, geri teste limit",
+   "side": "SHORT",
+   "sl": 2.957,
+   "son_kontrol": 1795989072,
+   "sonuc": null,
+   "step": null,
+   "symbol": "NEARUSDT",
+   "tf": "5m",
+   "tick": 0.001,
+   "touches": 19,
+   "tp1": 2.902,
+   "tp2": 2.855,
+   "ts": 1795988349,
+   "vol_mult": 4.32,
+   "zone": [
+    2.94,
+    2.952
    ]
   }
  ],
