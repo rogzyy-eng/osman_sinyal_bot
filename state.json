@@ -1,7 +1,7 @@
 {
  "defter": {
   "anahtar": "69de2a273c5d",
-  "kar": 0.0
+  "kar": -9.97
  },
  "gunluk_ozet": "2026-11-29",
  "hesap_son_iyi": {
@@ -10,7 +10,28 @@
   "guncelleme": "2026-11-29 21:10",
   "guncelleme_ts": 1795975800.0
  },
- "sent": {},
+ "sent": {
+  "BTCUSDT|LONG": {
+   "at": "29.11.2026 23:56",
+   "entry": 60186.0,
+   "setup": "breakout",
+   "sl": 59952.0,
+   "tf": "15m",
+   "tp1": 60966.2,
+   "tp2": 61270.0,
+   "ts": 1795985805
+  },
+  "ETHUSDT|LONG": {
+   "at": "29.11.2026 23:56",
+   "entry": 1663.04,
+   "setup": "breakout",
+   "sl": 1656.96,
+   "tf": "15m",
+   "tp1": 1680.0,
+   "tp2": 1701.87,
+   "ts": 1795985805
+  }
+ },
  "sinyaller": [
   {
    "at": "29.11.2026 21:11",
@@ -41,16 +62,22 @@
    "at": "29.11.2026 21:40",
    "atr": null,
    "defter": "69de2a273c5d",
-   "durum": "limit",
+   "durum": "kapandi",
    "entry": 0.5173,
+   "giris": 0.5173,
+   "giris_at": "29.11.2026 23:20",
+   "giris_ts": 1795983600,
    "id": "FILUSDT|LONG|1795977600",
+   "kapanis_at": "30.11.2026 00:01",
+   "kapanis_ts": 1795986110,
+   "kar": -4.99,
    "miktar": 1840.0,
    "setup": "elle",
    "setup_tr": "Önceden verilmiş limit emir",
    "side": "LONG",
    "sl": 0.515,
-   "son_kontrol": 1795982866,
-   "sonuc": null,
+   "son_kontrol": 1795986110,
+   "sonuc": "sl",
    "step": null,
    "symbol": "FILUSDT",
    "tf": "15m",
@@ -61,6 +88,74 @@
    "ts": 1795977600,
    "ucret": 0.0004,
    "zone": null
+  },
+  {
+   "at": "29.11.2026 23:56",
+   "atr": 226.4936305245491,
+   "breakout_time": "21:15",
+   "defter": "69de2a273c5d",
+   "durum": "kapandi",
+   "entry": 60186.0,
+   "giris": 60242.8,
+   "giris_at": "29.11.2026 23:56",
+   "giris_ts": 1795985810,
+   "id": "BTCUSDT|LONG|1795985805",
+   "kapanis_at": "30.11.2026 00:01",
+   "kapanis_ts": 1795986110,
+   "kar": -4.98,
+   "miktar": 0.0142,
+   "risk_usd": 4.98,
+   "rr1": 2.59,
+   "rr2": 3.67,
+   "setup": "breakout",
+   "setup_tr": "Kırılım sonrası geri test",
+   "side": "LONG",
+   "sl": 59952.0,
+   "son_kontrol": 1795986110,
+   "sonuc": "sl",
+   "step": null,
+   "symbol": "BTCUSDT",
+   "tf": "15m",
+   "tick": 0.1,
+   "touches": 4,
+   "tp1": 60966.2,
+   "tp2": 61270.0,
+   "ts": 1795985805,
+   "ucret": 0.0005,
+   "vol_mult": 3.54,
+   "zone": [
+    60020.0,
+    60186.0
+   ]
+  },
+  {
+   "at": "29.11.2026 23:56",
+   "atr": 6.381901366827566,
+   "breakout_time": "21:15",
+   "durum": "kacirildi",
+   "entry": 1663.04,
+   "id": "ETHUSDT|LONG|1795985805",
+   "rr1": 2.11,
+   "rr2": 5.06,
+   "setup": "breakout",
+   "setup_tr": "Kırılım sonrası geri test",
+   "side": "LONG",
+   "sl": 1656.96,
+   "son_kontrol": 1795986050,
+   "sonuc": "kacirildi",
+   "step": null,
+   "symbol": "ETHUSDT",
+   "tf": "15m",
+   "tick": 0.01,
+   "touches": 5,
+   "tp1": 1680.0,
+   "tp2": 1701.87,
+   "ts": 1795985805,
+   "vol_mult": 3.31,
+   "zone": [
+    1658.88,
+    1663.04
+   ]
   }
  ],
  "uyari": {}
