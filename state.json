@@ -1,30 +1,22 @@
 {
  "defter": {
-  "anahtar": "1a007c100503",
+  "anahtar": "69de2a273c5d",
   "kar": 0.0
  },
  "gunluk_ozet": "2026-11-29",
  "hesap_son_iyi": {
-  "acik_islemler": [
-   {
-    "coin": "PENGUUSDT",
-    "yon": "LONG"
-   },
-   {
-    "coin": "FILUSDT",
-    "yon": "LONG"
-   }
-  ],
+  "acik_islemler": [],
   "bakiye": 4874.9,
-  "guncelleme": "2026-11-29 22:25",
-  "guncelleme_ts": 1795980300.0
+  "guncelleme": "2026-11-29 21:10",
+  "guncelleme_ts": 1795975800.0
  },
  "sent": {},
  "sinyaller": [
   {
    "at": "29.11.2026 21:11",
    "atr": null,
-   "durum": "limit",
+   "defter": "69de2a273c5d",
+   "durum": "iptal",
    "entry": 0.004364,
    "id": "PENGUUSDT|LONG|1795975860",
    "miktar": 170000.0,
@@ -33,7 +25,7 @@
    "side": "LONG",
    "sl": 0.00433847,
    "son_kontrol": 1795975860,
-   "sonuc": null,
+   "sonuc": "iptal_tp1",
    "step": null,
    "symbol": "PENGUUSDT",
    "tf": "15m",
@@ -48,6 +40,7 @@
   {
    "at": "29.11.2026 21:40",
    "atr": null,
+   "defter": "69de2a273c5d",
    "durum": "limit",
    "entry": 0.5173,
    "id": "FILUSDT|LONG|1795977600",
@@ -56,7 +49,7 @@
    "setup_tr": "Önceden verilmiş limit emir",
    "side": "LONG",
    "sl": 0.515,
-   "son_kontrol": 1795977600,
+   "son_kontrol": 1795982866,
    "sonuc": null,
    "step": null,
    "symbol": "FILUSDT",
