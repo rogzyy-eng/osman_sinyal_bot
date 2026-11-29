@@ -1,0 +1,46 @@
+{
+  "_aciklama": "Tarayıcı ayarları. Değerleri değiştirip kaydetmen yeterli; bir sonraki taramada geçerli olur.",
+  "pairs_file": "breakout_pairs.json",
+  "exclude": ["WLDUSDT", "BNBUSDT"],
+  "min_volume_usd": 10000000,
+
+  "risk_usd": 5.0,
+  "fee_rate": 0.0004,
+  "min_rr_tp1": 1.5,
+
+  "breakout_timeframes": ["5m", "15m"],
+  "sr_timeframes": ["15m", "1h"],
+  "min_touches": 2,
+  "breakout_volume_mult": 1.5,
+  "breakout_lookback_candles": 12,
+  "sr_hold_candles": 20,
+
+  "trend_tf": "15m",
+  "rsi_long_max": 75,
+  "rsi_short_min": 25,
+  "max_entry_distance_atr": 1.5,
+  "stop_buffer_atr": 0.3,
+  "min_stop_atr": 0.7,
+  "min_stop_pct": 0.3,
+  "max_stop_pct": 5.0,
+  "target_min_separation_atr": 0.75,
+
+  "btc_eth_filter": {
+    "enabled": true,
+    "tf": "15m",
+    "ema": 50,
+    "recent_candles": 3,
+    "lookback_candles": 20
+  },
+
+  "dedupe_hours": 6,
+  "max_signals_per_run": 2,
+  "quiet_hours": {"start": "03:30", "end": "09:00", "timezone": "Europe/Istanbul"},
+
+  "data_sources": ["binance", "bybit", "okx", "binance_spot"],
+  "kline_limit": 300,
+  "workers": 8,
+
+  "ntfy_server": "https://ntfy.sh",
+  "ntfy_priority": 4
+}

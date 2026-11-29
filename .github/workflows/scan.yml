@@ -1,0 +1,72 @@
+name: Sinyal taraması
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"   # her 15 dakikada bir (UTC). GitHub yoğunlukta gecikebilir.
+  workflow_dispatch:
+    inputs:
+      test_bildirimi:
+        description: "Sadece TEST bildirimi gönder (bağlantıyı denemek için)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write   # state.json (gönderilen sinyaller kaydı) geri kaydedilsin diye
+
+concurrency:
+  group: sinyal-taramasi
+  cancel-in-progress: false
+
+jobs:
+  tara:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Kütüphaneleri kur
+        run: pip install -r requirements.txt
+
+      - name: Tara ve gönder
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}   # isteğe bağlı (README: "Bildirim gelmiyorsa")
+          TEST_BILDIRIMI: ${{ inputs.test_bildirimi }}
+        run: |
+          if [ "$TEST_BILDIRIMI" = "true" ]; then
+            python -m sinyal --test-notify
+          else
+            python -m sinyal
+          fi
+
+      - name: state.json kaydet
+        if: always()
+        run: |
+          if git diff --quiet -- state.json; then
+            echo "state.json değişmedi."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state.json
+          git commit -m "Gönderilen sinyaller güncellendi [skip ci]"
+          for i in 1 2 3; do
+            git pull --rebase --autostash && git push && exit 0
+            sleep 5
+          done
+          echo "state.json gönderilemedi" && exit 1
+
+      - name: Grafikleri sakla (3 gün)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: grafikler-${{ github.run_id }}
+          path: charts/*.png
+          if-no-files-found: ignore
+          retention-days: 3
