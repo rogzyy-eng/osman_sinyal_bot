@@ -166,8 +166,9 @@ def is_open_coin(sym, acik):
 
 # ---------------------------------------------------------------- ana çözümleme
 def virtual_open(state):
-    """Botun 'ŞİMDİ GİR' gönderdiği ve henüz TP1/stop olmamış (sanal açık) işlemler."""
-    return [r for r in state.get("sinyaller", []) if r.get("durum") == "girildi"]
+    """Botun takip ettiği ve slot kaplayan işlemler: bekleyen limit emirler ('limit') ve
+    'ŞİMDİ GİR' ya da limit dolumuyla açılmış, henüz TP1/stop olmamış sanal işlemler ('girildi')."""
+    return [r for r in state.get("sinyaller", []) if r.get("durum") in ("limit", "girildi")]
 
 
 def resolve(text, state, cfg, tz, now_ts=None):
@@ -207,7 +208,7 @@ def resolve(text, state, cfg, tz, now_ts=None):
                 bayat_uyari=None)
     stale_days = hc["guncelleme_uyari_gun"]
     g_ts = data.get("guncelleme_ts")
-    if not g_ts or now_ts - g_ts > stale_days * 86400:
+    if stale_days and (not g_ts or now_ts - g_ts > stale_days * 86400):   # 0 = uyarı kapalı
         acct["bayat_uyari"] = f"⚠️ Bakiyeni güncelle (son: {data.get('guncelleme') or 'yok'})"
     notes += refresh(acct, state, cfg, now_ts)
     return acct, notes
@@ -238,9 +239,12 @@ def refresh(acct, state, cfg, now_ts=None):
         if defter.get("anahtar") is not None:
             cutoff = now_ts if key.startswith("sifirlama:") else (acct["_data"].get("guncelleme_ts") or now_ts)
             for r in virtual_open(state):
-                if r.get("giris_ts", 0) < cutoff or is_open_coin(r["symbol"], acik):
+                opened = r.get("giris_ts") or r.get("ts", 0)   # limitlerde emir verilme saati
+                if opened < cutoff or is_open_coin(r["symbol"], acik):
                     r["durum"], r["sonuc"] = "unutuldu", "hesap_guncellendi"
         defter = state["defter"] = {"anahtar": key, "kar": 0.0}
+        for r in virtual_open(state):   # kalan işlemlerin kâr/zararı yeni deftere yazılsın
+            r["defter"] = key
     phase = state.get("faz", FAZ_DEGERLENDIRME)
     bakiye = round(base + float(defter.get("kar", 0.0)), 2)
 
@@ -291,4 +295,5 @@ def busy_coin(sym, acct, state):
     if is_open_coin(sym, acct["acik_islemler"]):
         return True
     b = coin_base(sym)
-    return any(coin_base(r["symbol"]) == b for r in state.get("sinyaller", []) if r.get("durum") in ("izleniyor", "girildi"))
+    return any(coin_base(r["symbol"]) == b for r in state.get("sinyaller", [])
+               if r.get("durum") in ("izleniyor", "limit", "girildi"))

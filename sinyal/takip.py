@@ -3,6 +3,7 @@ gelince TEK bir '🟢 ŞİMDİ GİR (piyasa)' bildirimi gönderilir ve işlem sa
 
 state.json -> "sinyaller" listesindeki durumlar:
   izleniyor  : fiyatın giriş seviyesine gelmesi bekleniyor (en fazla 12 saat)
+  limit      : verilmiş bekleyen limit emir (slot sayılır); fiyat girişe dokununca 'girildi', 12 saatte dolmazsa 'iptal'
   girildi    : ŞİMDİ GİR gönderildi; bot o fiyattan girdiğini varsayar (sanal açık işlem, slot sayılır)
   kapandi    : sanal işlem TP1'de ya da stopta kapandı (sonuc: tp1 / sl, kar: tahmini $)
   kacirildi  : fiyat girişi 0,5 ATR'den fazla geçti ya da stopa gitti (bildirim yok)
@@ -52,6 +53,52 @@ def watching(state):
 
 def entered(state):
     return [r for r in state.get("sinyaller", []) if r.get("durum") == "girildi"]
+
+
+def limits(state):
+    return [r for r in state.get("sinyaller", []) if r.get("durum") == "limit"]
+
+
+# ---------------------------------------------------------------- bekleyen limit emir
+def limit_touched(pos, price):
+    return price <= pos["entry"] if pos["side"] == "LONG" else price >= pos["entry"]
+
+
+def limit_tp1_before_fill(pos, price):
+    return price >= pos["tp1"] if pos["side"] == "LONG" else price <= pos["tp1"]
+
+
+def limit_gap(pos, df, since_ms, tf_ms, expire_ms, tp1_cancel=True):
+    """Bekleyen limit için mumlar: (sonuç, dolum_ms).
+    sonuç: None | 'iptal' (12 saat) | 'iptal_tp1' (dolmadan TP1'e gitti) | 'doldu' | 'tp1' | 'sl'.
+    Dolum mumunda stop da varsa 'sl' (temkinli); dolum mumunda TP1 sayılmaz (sıra bilinmez)."""
+    long_ = pos["side"] == "LONG"
+    e, sl, tp1 = pos["entry"], pos["sl"], pos["tp1"]
+    fill_t = None
+    for t, h, l in zip(df.t.values, df.h.values, df.l.values):
+        t = int(t)
+        if t + tf_ms <= since_ms:
+            continue
+        if fill_t is None:
+            if t >= expire_ms:
+                return "iptal", None
+            if (l <= e) if long_ else (h >= e):
+                fill_t = max(t, since_ms)
+                if (l <= sl) if long_ else (h >= sl):
+                    return "sl", fill_t
+            elif tp1_cancel and ((h >= tp1) if long_ else (l <= tp1)):
+                return "iptal_tp1", None
+            continue
+        if (l <= sl) if long_ else (h >= sl):
+            return "sl", fill_t
+        if (h >= tp1) if long_ else (l <= tp1):
+            return "tp1", fill_t
+    return ("doldu", fill_t) if fill_t is not None else (None, None)
+
+
+def mark_filled(pos, fill_ts, at_str, defter_key, fee):
+    pos.update(durum="girildi", giris=float(pos["entry"]), giris_ts=int(fill_ts), giris_at=at_str,
+               ucret=fee, defter=defter_key)
 
 
 # ---------------------------------------------------------------- izlenen kurulum
@@ -163,14 +210,16 @@ def close_position(state, pos, result, now_ts, at_str):
     return k
 
 
-SONUC_TR = {"tp1": "✅ TP1", "sl": "❌ Stop", "girildi": "⏳ Açık", "kacirildi": "⏩ Kaçtı",
+SONUC_TR = {"tp1": "✅ TP1", "sl": "❌ Stop", "girildi": "⏳ Açık", "limit": "⏳ Limit bekliyor",
+            "iptal": "⌛ Limit dolmadı (iptal)", "iptal_tp1": "⌛ Limit dolmadan TP1'e gitti (iptal)", "kacirildi": "⏩ Kaçtı",
             "kacti_tp1": "⏩ Girişe gelmeden TP1", "suresi_doldu": "⌛ Girişe gelmedi", "izleniyor": "👀 İzleniyor",
             "unutuldu": "🗑 Unutuldu", "yenilendi": "🔁 Yenilendi"}
 
 
 def outcome(r):
-    if r["durum"] == "kapandi":
-        return r["sonuc"]
-    if r["durum"] in ("kacirildi", "kacti_tp1", "suresi_doldu", "girildi", "izleniyor", "unutuldu", "yenilendi"):
+    if r["durum"] in ("kapandi", "iptal"):
+        return r["sonuc"] or r["durum"]
+    if r["durum"] in ("kacirildi", "kacti_tp1", "suresi_doldu", "girildi", "izleniyor", "unutuldu", "yenilendi",
+                      "limit", "iptal"):
         return r["durum"]
     return r.get("sonuc") or r["durum"]

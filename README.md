@@ -4,16 +4,27 @@ Breakout hesabın için kripto vadeli **sinyal** botu. GitHub'ın ücretsiz sunu
 
 **Nasıl çalışır (kısaca):**
 1. Bot kurallara uyan bir kurulum bulunca **bildirim göndermez**, sessizce **izlemeye** alır (en fazla 12 saat).
-2. Her dakika fiyata bakar. Fiyat giriş seviyesine gelince **tek bir bildirim** gelir: **🟢 ŞİMDİ GİR (piyasa)**. Grafik, stop, TP1/TP2 ve şu anki fiyata göre miktar içinde yazar.
+2. Her dakika fiyata bakar. Fiyat giriş seviyesine gelince **tek bir bildirim** gelir: **🟢 ŞİMDİ GİR (piyasa)**. Grafik, stop, TP ve şu anki fiyata göre miktar içinde yazar.
 3. Fiyat girişi çok geçerse ya da girişe gelmeden TP1'e giderse bildirim gelmez (kaçmış sayılır).
+4. Bot girdiğini varsayar, işlemi TP ya da stopa kadar takip eder, kapanınca **✅ TP1 / ❌ stop · tahmini bakiye** diye kısa not yollar ve riski yeni bakiyeye göre ayarlar. **Senin hiçbir şey güncellemen gerekmez.**
 
 > 🔒 **Bot hiçbir zaman işlem açmaz.** Hiçbir borsa hesabına bağlanmaz, şifre ya da API anahtarı kullanmaz. Sadece herkese açık fiyat verisini okur. Emri her zaman **sen** verirsin.
 
 ---
 
-## ⭐ Bakiye ve işlemleri nasıl güncellerim
+## ⭐ Benim bir şey yapmam gerekiyor mu?
 
-Bot bakiyeni ve açık işlemlerini **hesap.json** dosyasından okur. Bakiyen değişince ya da bir işlem açılıp kapanınca bunu güncelle (telefondan 1 dakika):
+**Hayır.** Bot bakiyeni kendisi tahmin eder: ŞİMDİ GİR fiyatından girdiğini, **tüm pozisyonu TP'de** (TP1) ya da stopta kapattığını varsayar ve tahmini kâr/zararı bakiyeye ekler. Bu yüzden:
+
+- ŞİMDİ GİR gelince bildirimdeki **miktarla** gir, **stopu** ve **TP'yi tüm miktar için** hemen koy. (Gerçek işlemin botun hesabıyla aynı olsun diye TP2 kullanma.)
+- İşlem kapanınca bot kısa not yollar: **✅ PENGU TP1 · tahmini bakiye $…** ya da **❌ … stop**.
+- **⌛ … limit emrini iptal et** gelirse Breakout'taki o bekleyen limit emri iptal et (dolmadan TP1'e gitti ya da 12 saat doldu).
+
+**PENGU ve FIL limit emirlerin** de bot tarafından takip ediliyor: fiyat girişe dokununca dolmuş sayılır, sonra TP1 ya da stopta kapanır (aynı 5 dakikalık mumda ikisi de olursa stop sayılır). 12 saatte dolmazsa ya da dolmadan fiyat TP1'e giderse iptal sayılır ve sana "iptal et" notu gelir. Limit emir ücreti %0,04 hesaba katılır.
+
+## ✏️ İsteğe bağlı: hesap.json ile düzeltme
+
+Sadece botun tahmini bakiyesi gerçek bakiyenden çok saparsa (ör. ŞİMDİ GİR'e girmedin ya da elle işlem açtın) **hesap.json**'u düzelt (telefondan 1 dakika):
 
 1. Safari'de **github.com/rogzyy-eng/osman_sinyal_bot** adresini aç.
 2. Dosya listesinde **hesap.json**'a dokun.
@@ -29,57 +40,47 @@ Bir sonraki işte (en geç ~15 dakika) geçerli olur.
 {
   "_nasil": "...açıklama, dokunma...",
   "bakiye": 4874.90,
-  "acik_islemler": [
-    {"coin": "PENGUUSDT", "yon": "LONG"},
-    {"coin": "FILUSDT", "yon": "LONG"}
-  ],
-  "guncelleme": "2026-11-29 22:25"
+  "acik_islemler": [],
+  "guncelleme": "2026-11-29 21:10"
 }
 ```
 
-- **bakiye:** Breakout'taki gerçekleşmiş bakiye. Ondalık için **nokta** kullan: `4874.90`
-- **acik_islemler:** Açık pozisyonların **ve** bekleyen limit emirlerin. Her biri bir slot (en fazla 2). Şu an PENGU ve FIL limit emirlerin yazılı.
-  - Hiç yoksa: `"acik_islemler": []`
-  - Bir tane varsa: `"acik_islemler": [{"coin": "FILUSDT", "yon": "LONG"}]`
-- **guncelleme:** Bugünün tarihi ve saati. 3 günden eskiyse bildirimlerde **⚠️ Bakiyeni güncelle** yazar.
+- **bakiye:** Breakout'taki gerçekleşmiş bakiye. Ondalık için **nokta** kullan: `4874.90`. Kaydettiğin an botun tahmini yerine bu geçerli olur.
+- **acik_islemler:** Botun **bilmediği** açık pozisyonların / bekleyen limit emirlerin (her biri bir slot). Hiç yoksa `[]`. Örnek: `[{"coin": "SOLUSDT", "yon": "LONG"}]`
+- **guncelleme:** Bugünün tarihi ve saati. Bot bu saatten **önce** açılmış kendi işlemlerini unutur (bu yüzden o an hâlâ açık olan işlemlerini `acik_islemler`'e yaz).
 - Tırnakları `"` ve virgülleri silme. Bozulursa bot çökmez: **"hesap.json bozuk, şu satırı düzelt"** bildirimi gönderir (en fazla 6 saatte bir) ve düzeltene kadar son doğru bilgileri kullanır.
 
-**Slotlar:** hesap.json'daki işlemler + botun "ŞİMDİ GİR" dediği ve henüz TP1/stopa gitmemiş işlemler. Toplam 2 ise yeni ŞİMDİ GİR gelmez, listedeki coinler için de gelmez. İşlem kapanınca listeden silmeyi unutma.
-
-**Botun dediği işlemler:** ŞİMDİ GİR bildirimi gelince bot o fiyattan girdiğini varsayar. İşlemi kendisi takip eder: TP1'e ya da stopa gelince kapanmış sayar, tahmini kâr/zararı bakiyeye ekler ve slot boşalır. Bunun için hesap.json'u değiştirmen gerekmez.
-- **Girmediysen:** hesap.json'da `guncelleme`'yi şimdiki saat yap ve kaydet. Bot bu saatten önceki ŞİMDİ GİR işlemlerini unutur.
-- **hesap.json'u her güncellediğinde** o an açık olan tüm işlemlerini (botun dedikleri dahil) `acik_islemler`'e yaz. Senin yazdığın bakiye her zaman botun tahmininden önce gelir.
+**Slotlar (en fazla 2):** botun takip ettiği işlemler (bekleyen limitler + ŞİMDİ GİR ile açılanlar, TP/stop olana kadar) + hesap.json'daki işlemler. 2 doluysa yeni ŞİMDİ GİR gelmez.
 
 ## 💰 Risk kademeleri (bakiyeye göre)
 
 | Bakiye | İşlem başı risk (ücretler dahil) |
 |---|---|
-| 4.950 $'dan az | 5 $ |
-| 4.950 – 5.100 $ | 10 $ |
-| 5.100 – 5.300 $ | 15 $ |
-| 5.300 $ ve üstü | 20 $ |
+| 5.000 $'dan az | 5 $ |
+| 5.000 – 5.250 $ | 15 $ |
+| 5.250 $ ve üstü | 30 $ |
 
-- **Güvenlik sınırı:** Risk hiçbir zaman (bakiye − 4.850) × 0,25'i geçmez, en az 2 $. Örnek: bakiye 4.860 $ → risk 2,5 $.
+- **Güvenlik sınırı:** Risk hiçbir zaman (bakiye − taban) × 0,25'i geçmez, en az 2 $. Değerlendirmede taban 4.850 $ (örnek: bakiye 4.860 $ → risk 2,5 $). Fonlu hesapta `taban_fonlu` kullanılır.
 - Bakiye **4.850 $** (taban) ya da altındaysa bot **ŞİMDİ GİR göndermez**, bir kez uyarı yollar.
-- Bakiye = hesap.json'daki bakiye + o tarihten sonra kapanan bot işlemlerinin tahmini kâr/zararı.
+- Bakiye = hesap.json'daki bakiye + o tarihten sonra kapanan bot işlemlerinin tahmini kâr/zararı (TP1'de tam kapanış varsayımı).
 - Miktar ayrıca 5x kaldıraç sınırına göre kısılır: tek işlemin pozisyonu en fazla 5 × bakiye ÷ 2.
-- Piyasa emri ücreti %0,05 (giriş ve çıkış) hesaba katılır. Şu anki fiyattan TP1 R:R ücret sonrası 1,5'in altındaysa bildirim gönderilmez.
+- Piyasa emri ücreti %0,05 (giriş ve çıkış) hesaba katılır, limit emirde %0,04. Şu anki fiyattan TP R:R ücret sonrası 1,5'in altındaysa ŞİMDİ GİR gönderilmez.
 - Kademeler `config.json` içinde `risk_kademeleri`, taban ve diğer sınırlar `hesap` bölümünde. Değiştirmek istersen önce bana sor.
 
 ## 🎉 Hedef geçilince (fonlu hesap)
 
-Bakiye (hesap.json + botun tahmini kâr/zararı) **5.450 $** (hedef) ya da üstüne çıkınca bot bir kez **"🎉 Hedef $5,450 geçildi, fonlu hesap: bakiye $5,000'e sıfırlandı"** bildirimi gönderir. Sonra bakiyeyi **5.000 $** kabul eder, açık işlem listesini, izlenen kurulumları ve bot işlemlerini sıfırlar, aynı kademelerle devam eder (5.000 $ → işlem başı 10 $). Fonlu hesapta taban da **4.850 $** kabul edilir.
+Bakiye (hesap.json + botun tahmini kâr/zararı) **5.450 $** (hedef) ya da üstüne çıkınca bot bir kez **"🎉 Hedef $5,450 geçildi, fonlu hesap: bakiye $5,000'e sıfırlandı"** bildirimi gönderir. Sonra bakiyeyi **5.000 $** kabul eder, açık işlem listesini, izlenen kurulumları ve bot işlemlerini sıfırlar, aynı kademelerle devam eder (5.000 $ → işlem başı 15 $, güvenlik sınırı fonlu tabana göre). Fonlu hesapta taban da **4.850 $** kabul edilir.
 
-- Fonlu hesap açılınca hesap.json'daki bakiyeyi ve işlemleri güncelle. Senin yazdığın bakiye her zaman geçerlidir.
+- Fonlu hesapta bakiye farklıysa hesap.json'dan düzeltebilirsin (isteğe bağlı). Senin yazdığın bakiye her zaman geçerlidir.
 - ⚠️ Breakout'un fonlu hesap kuralları (taban, günlük zarar) farklı olabilir. Gerçek kuralı kontrol et; farklıysa `config.json` → `hesap` → `taban_fonlu` değerini düzelt.
 
 ## 🟢 "ŞİMDİ GİR" bildirimi
 
 - Bot her 15 dakikada bir tam tarama yapar, sonra ~13 dakika boyunca **her 60 saniyede** izlenen kurulumların fiyatına bakar.
 - Fiyat giriş seviyesine gelince (0,15 ATR ya da %0,1 yakınına) ve kurulum hâlâ geçerliyse (stopa ya da TP1'e gitmediyse) **bir kez** bildirim gelir.
-- Bildirimde: **fiyat şu an**, bildirim saati (saniyesiyle), stop, TP1/TP2, şu anki fiyata ve bakiyene göre **miktar**, risk ve grafik.
+- Bildirimde: **fiyat şu an**, bildirim saati (saniyesiyle), stop, **TP (tüm pozisyon)**, şu anki fiyata ve bakiyene göre **miktar**, risk ve grafik. Sonraki seviye sadece bilgi olarak yazar, TP olarak kullanma.
 - **Fiyat bu seviyeden uzaklaştıysa girme.** Bildirim geç okunduysa önce terminaldeki fiyata bak.
-- **Piyasa emriyle** gir, sonra stop ve TP'yi hemen koy.
+- **Piyasa emriyle** gir, sonra stopu ve TP'yi (tüm miktar) hemen koy.
 - Fiyat girişi 0,5 ATR'den fazla geçerse ya da girişe gelmeden TP1'e giderse bildirim gelmez ("kaçtı"). 12 saatte girişe gelmeyen kurulum silinir.
 
 ## ☀️ Günlük özet
@@ -145,7 +146,7 @@ Telefonda **Actions** sekmesi görünmüyorsa Safari'de **aA** → **Masaüstü 
 - Coin, **LONG / SHORT**, zaman dilimi (5m / 15m / 1h)
 - Kurulum türü: kırılım sonrası geri test ya da destek/direnç tepkisi
 - BTC/ETH durumu
-- **Fiyat şu an** ve bildirim saati, stop, TP1 / TP2, ücret sonrası R:R (şu anki fiyattan)
+- **Fiyat şu an** ve bildirim saati, stop, TP (tüm pozisyon burada kapanır), ücret sonrası R:R (şu anki fiyattan)
 - Miktar (coin ve $), ücretler dahil risk (bakiyene göre), TP'lerdeki net kazanç
 - Bakiye, işlem başı risk ve boş slot sayısı
 - Grafik (giriş, stop, TP çizgileriyle). Bildirime basınca TradingView grafiği açılır.
@@ -164,14 +165,14 @@ Her bildirim **piyasa emri** içindir: hemen gir, fiyat uzaklaştıysa girme, st
 | Giriş | Kurulum fiyattan en fazla 1,5 ATR uzakta bulunur · ŞİMDİ GİR: fiyat girişe 0,15 ATR / %0,1 yakın · kaçtı: girişi 0,5 ATR geçti ya da TP1 |
 | Stop | Bölgenin ötesinde, girişten en az 0,7 ATR ve %0,3 |
 | Risk | Ücretler dahil, bakiyeye göre kademe (yukarıdaki tablo) · miktar = risk / (\|fiyat−stop\| + (fiyat+stop)×0,0005) |
-| Hedef | TP1'de ücret sonrası en az 1,5 R:R · TP2 bir sonraki yapı seviyesi |
+| Hedef | TP1'de ücret sonrası en az 1,5 R:R · tüm pozisyon TP1'de kapanır (sonraki yapı seviyesi sadece bilgi) |
 | Tekrar | Aynı coin + yön 6 saat içinde tekrar izlenmez · aynı anda en fazla 4 kurulum izlenir · ŞİMDİ GİR sadece boş slot varsa |
 | Sessiz saat | 03:30–09:00 (İstanbul) arası hiçbir şey gönderilmez |
 
 ## Bilmen gerekenler ⚠️
 
 - **GitHub zamanlaması gecikebilir.** İşler bazen 5–30 dakika geç başlar; arada fiyat kontrolü olmaz. Bot sonraki işte aradaki mumlara bakar ve kaçan kurulumu siler. Bildirim geldiğinde **fiyatı kontrol et**: fiyat bildirimdekinden uzaklaştıysa girme.
-- **Bot senin hesabını görmez.** Bakiyeni ve açık işlemlerini sadece **hesap.json**'dan bilir. Onu güncel tutmazsan risk ve slot hesabı yanlış olur. Günlük zarar sınırını **sen** takip edersin.
+- **Bot senin hesabını görmez.** Bakiyeyi fiyat verisinden **tahmin eder** (bildirimdeki miktarla girdiğin, TP ya da stopta tam çıktığın varsayımıyla). Farklı işlem yaparsan tahmin sapar; o zaman hesap.json'dan düzelt. Günlük zarar sınırını **sen** takip edersin.
 - **Bot sadece sabit kurallarla çalışır.** Grafiğe insan gibi yorum katmaz; zayıf sinyal de gelebilir. Emir vermeden önce grafiğe bir bak.
 - Fiyat verisi önce Binance Futures'tan alınır. GitHub sunucuları Binance tarafından engellenirse (451/403) otomatik olarak **Bybit**, sonra OKX, en son Binance Spot verisine geçer. Borsalar arasında fiyatlar çok az farklı olabilir; emri Breakout terminalindeki fiyata göre ver.
 - Miktar her zaman **aşağı** yuvarlanır, risk kademedeki tutarı geçmez. Breakout'ta minimum emir büyüklüğünü terminaldeki Instrument info'dan kontrol et.

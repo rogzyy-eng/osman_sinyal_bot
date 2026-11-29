@@ -56,6 +56,11 @@ def btc_eth_text(ctx):
     return " · ".join(parts)
 
 
+def money(x):
+    x = float(x or 0)
+    return f"${tr_num(x, 0 if x.is_integer() else 2)}"
+
+
 def qty_decimals(q):
     return 0 if q >= 100 else (1 if q >= 10 else (2 if q >= 1 else min(8, len(f"{q:.8f}".rstrip("0").split(".")[1]))))
 
@@ -94,23 +99,24 @@ def build_entry(r, plan, now, acct, ctx=None, test=False):
         "",
         f"📦 Miktar: {tr_num(q, qty_decimals(q))} {base} (~${tr_num(plan['notional_usd'], 0)} pozisyon), PİYASA emri",
         f"🛑 Stop: {p(r['sl'])}",
-        f"🎯 TP1: {p(r['tp1'])} (net {usd(plan['tp1_net_usd'])}, R:R {tr_num(plan['rr1'], 1)})",
-        f"🎯 TP2: {p(r['tp2'])} (net {usd(plan['tp2_net_usd'])}, R:R {tr_num(plan['rr2'], 1)})",
+        f"🎯 TP: {p(r['tp1'])} → TÜM pozisyonu burada kapat (net {usd(plan['tp1_net_usd'])}, R:R {tr_num(plan['rr1'], 1)})",
         f"💸 Risk: ~${tr_num(plan['risk_total_usd'], 2)} (ücretler dahil)"
         + (" · 5x kaldıraç sınırı yüzünden pozisyon küçültüldü" if plan.get("leverage_capped") else ""),
         *account_lines(acct),
         "",
         "Fiyat bu seviyeden uzaklaştıysa girme.",
-        "Girince stop ve TP'yi hemen koy. Stopu daraltma, pozisyona ekleme yapma.",
+        f"Girince stopu ({p(r['sl'])}) ve TP'yi ({p(r['tp1'])}, tüm miktar) hemen koy. Stopu daraltma, pozisyona ekleme yapma.",
         "",
         f"🧩 Kurulum: {setup_text(r, p)}",
         f"📍 Plan giriş seviyesi {p(r['entry'])} · kurulum {r['at']} saatinde bulundu",
     ]
+    if r.get("tp2"):
+        lines.append(f"ℹ️ Sonraki direnç/destek {p(r['tp2'])} (sadece bilgi, TP olarak kullanma)")
     if ctx:
         lines.append(f"₿ BTC/ETH: {btc_eth_text(ctx)}")
     if not test:
         lines += ["",
-                  "Bot bu işleme girdiğini varsayar ve takip eder. Girmediysen: hesap.json'da guncelleme'yi şimdiki "
-                  "saat yap ve kaydet, bot bu işlemi unutur."]
+                  "Bot bu işleme girdiğini varsayar, TP ya da stopa kadar takip eder ve bakiyeyi kendisi günceller. "
+                  "Bir şey yapmana gerek yok."]
     lines += ["", DISCLAIMER]
     return title, "\n".join(lines)

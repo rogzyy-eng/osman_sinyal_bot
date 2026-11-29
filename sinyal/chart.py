@@ -28,13 +28,14 @@ def draw(s, path, tz, now_str, tick=None, title_prefix=""):
         if 0 <= bx < len(df):
             ax.axvline(bx, color="#7b1fa2", lw=1, ls=":")
     lv = [(s["entry"], "GİRİŞ", "#1565c0"), (s["sl"], "STOP", "#d50000"),
-          (s["tp1"], "TP1", "#00a152"), (s["tp2"], "TP2", "#00695c")]
+          (s["tp1"], "TP", "#00a152")] + ([(s["tp2"], "bilgi", "#9e9e9e")] if s.get("tp2") else [])
     for y, lab, c in lv:
         ax.axhline(y, color=c, ls="--", lw=1.2)
         ax.text(len(df) + 0.5, y, f" {lab} {tr_num(y, d)}", color="white", fontsize=9, va="center", ha="left",
                 bbox=dict(facecolor=c, edgecolor="none", pad=2), clip_on=False)
-    lo = min(df.l.min(), s["sl"], s["tp1"], s["tp2"])
-    hi = max(df.h.max(), s["sl"], s["tp1"], s["tp2"])
+    lv_y = [y for y, _, _ in lv]
+    lo = min(df.l.min(), *lv_y)
+    hi = max(df.h.max(), *lv_y)
     pad = (hi - lo) * 0.04
     ax.set_ylim(lo - pad, hi + pad)
     ts = pd.to_datetime(df.t, unit="ms", utc=True).dt.tz_convert(tz)

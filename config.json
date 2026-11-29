@@ -8,12 +8,11 @@
   "_risk_aciklama": "risk_usd sadece yedek. Asıl risk hesap.json'daki bakiyeye göre aşağıdaki kademelerden gelir.",
   "risk_kademeleri": [
     {"bakiye_en_az": 0,    "risk": 5},
-    {"bakiye_en_az": 4950, "risk": 10},
-    {"bakiye_en_az": 5100, "risk": 15},
-    {"bakiye_en_az": 5300, "risk": 20}
+    {"bakiye_en_az": 5000, "risk": 15},
+    {"bakiye_en_az": 5250, "risk": 30}
   ],
   "hesap": {
-    "_aciklama": "Taban: bakiye bunun altına/eşitine inerse sinyal durur. Risk en fazla (bakiye - taban) x tampon_orani olur, en az min_risk. hedef geçilince bakiye fonlu_baslangic'a sıfırlanır ve taban_fonlu kullanılır (Breakout'un gerçek fonlu hesap kuralına göre düzelt).",
+    "_aciklama": "guncelleme_uyari_gun: 0 = 'Bakiyeni güncelle' uyarısı kapalı (bot bakiyeyi kendi tahmin eder). Taban: bakiye bunun altına/eşitine inerse sinyal durur. Risk en fazla (bakiye - taban) x tampon_orani olur, en az min_risk. hedef geçilince bakiye fonlu_baslangic'a sıfırlanır ve taban_fonlu kullanılır (Breakout'un gerçek fonlu hesap kuralına göre düzelt).",
     "dosya": "hesap.json",
     "varsayilan_bakiye": 4874.90,
     "taban_degerlendirme": 4850,
@@ -24,7 +23,7 @@
     "min_risk": 2,
     "max_slot": 2,
     "kaldirac": 5,
-    "guncelleme_uyari_gun": 3,
+    "guncelleme_uyari_gun": 0,
     "bozuk_uyari_saat": 6
   },
   "takip": {
@@ -34,6 +33,9 @@
     "tolerans_yuzde": 0.1,
     "kacirma_atr": 0.5,
     "taker_ucret": 0.0005,
+    "maker_ucret": 0.0004,
+    "limit_gecerlilik_saat": 12,
+    "limit_tp1_iptal": true,
     "max_izleme": 4,
     "izleme_dakika": 13,
     "kontrol_saniye": 60,

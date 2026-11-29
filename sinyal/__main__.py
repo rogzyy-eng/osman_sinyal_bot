@@ -325,33 +325,72 @@ def main(argv=None):
         if in_quiet_hours(now, cfg["quiet_hours"]) and not A.ignore_quiet and not A.dry_run:
             log("[döngü] sessiz saat başladı, çıkılıyor")
             break
+        key_now = lambda: (state.get("defter") or {}).get("anahtar")  # noqa: E731
+
+        def closed(r, res, k, how=""):
+            for title, body, tags in hesap.refresh(acct, state, cfg, now_ts):
+                push(title, body, None, tags, 4)
+            b = hesap.coin_base(r["symbol"])
+            head = f"✅ {b} TP1" if res == "tp1" else f"❌ {b} stop"
+            title = f"{head} · tahmini bakiye ${message.tr_num(acct['bakiye'], 2)}"
+            body = (f"{title}\n{r['symbol']} {r['side']} · giriş {r['giris']} → "
+                    f"{r['tp1'] if res == 'tp1' else r['sl']} · tahmini {message.usd(k, 2)} (ücretler dahil)\n"
+                    f"İşlem başı risk artık {message.money(acct['risk'])} · boş slot {acct['bos_slot']}/{acct['max_slot']}\n"
+                    f"{how}Tahmindir: fiyat verisine göre hesaplandı.")
+            push(title, body, None, "white_check_mark" if res == "tp1" else "x", 3)
+            events.append(f"kapandı: {r['symbol']} {res} {k:+.2f}$ {how.strip()}")
+            log(f"[kapandı] {r['symbol']} {res} tahmini {k:+.2f}$")
+
+        def cancelled(r, why="iptal"):
+            r["durum"], r["sonuc"] = "iptal", why
+            hesap.refresh(acct, state, cfg, now_ts)
+            b = hesap.coin_base(r["symbol"])
+            reason = (f"emir dolmadan fiyat TP1'e ({r['tp1']}) gitti" if why == "iptal_tp1"
+                      else f"{tc['limit_gecerlilik_saat']} saatte dolmadı")
+            push(f"⌛ {b} limit emrini iptal et",
+                 f"⌛ {r['symbol']} {r['side']} limit emri ({r['entry']}): {reason}.\n"
+                 f"Breakout'ta bu emri İPTAL ET. Bot artık bu işlemi takip etmiyor, slot boşaldı "
+                 f"({acct['bos_slot']}/{acct['max_slot']}).", None, "hourglass", 4)
+            events.append(f"limit iptal ({why}): {r['symbol']}")
+
         for r in takip.watching(state):
             if now_ts - r["ts"] > tc["gecerlilik_saat"] * 3600:
                 r["durum"], r["sonuc"] = "suresi_doldu", "suresi_doldu"
                 events.append(f"süresi doldu: {r['symbol']} {r['side']}")
-        active = takip.watching(state) + takip.entered(state)
+        active = takip.watching(state) + takip.limits(state) + takip.entered(state)
         if not active:
-            log("[döngü] izlenen kurulum ya da açık sanal işlem yok")
+            log("[döngü] izlenen kurulum, bekleyen limit ya da açık sanal işlem yok")
             break
         syms = sorted({r["symbol"] for r in active})
         if first:
             # İki iş arasında (ya da sessiz saatte) olanlar: 5 dakikalık mumlarla kontrol
             for r in active:
-                if now_ts - max(r.get("son_kontrol") or r["ts"], r.get("giris_ts") or 0) < 90:
+                last = max(r.get("son_kontrol") or r["ts"], r.get("giris_ts") or 0)
+                if now_ts - last < 90:
                     continue
                 try:
                     df = mkt.klines(r["symbol"], "5m", 200)
                 except Exception as e:
                     log(f"[uyarı] {r['symbol']} mum verisi alınamadı: {e}")
                     continue
-                since = int(max(r.get("son_kontrol") or r["ts"], r.get("giris_ts") or 0) * 1000)
-                if now_ts * 1000 - since < 90_000:
-                    continue
-                if r["durum"] == "girildi":
+                since = int(last * 1000)
+                if r["durum"] == "limit":
+                    exp_ms = int((r["ts"] + tc["limit_gecerlilik_saat"] * 3600) * 1000)
+                    res, fill_ms = takip.limit_gap(r, df, since, takip.TF_MS["5m"], exp_ms, tc["limit_tp1_iptal"])
+                    if res == "iptal_tp1":
+                        cancelled(r, "iptal_tp1")
+                    elif res == "iptal" or (res is None and now_ts * 1000 >= exp_ms):
+                        cancelled(r)
+                    elif res:
+                        fat = datetime.fromtimestamp(fill_ms / 1000, tz).strftime("%d.%m.%Y %H:%M")
+                        takip.mark_filled(r, fill_ms / 1000, fat, key_now(), tc["maker_ucret"])
+                        events.append(f"limit doldu: {r['symbol']} {fat}")
+                        if res in ("tp1", "sl"):
+                            closed(r, res, takip.close_position(state, r, res, now_ts, at), f"(limit {fat} doldu) ")
+                elif r["durum"] == "girildi":
                     res = takip.position_gap_status(r, df, since, takip.TF_MS["5m"])
                     if res:
-                        k = takip.close_position(state, r, res, now_ts, at)
-                        events.append(f"sanal işlem kapandı (aradaki mumlar): {r['symbol']} {res} {k:+.2f}$")
+                        closed(r, res, takip.close_position(state, r, res, now_ts, at))
                 else:
                     res = takip.watch_gap_status(r, df, since, takip.TF_MS["5m"], cfg)
                     if res:
@@ -359,15 +398,25 @@ def main(argv=None):
                         events.append(f"{res}: {r['symbol']} {r['side']} (aradaki mumlar)")
             first = False
         prices = mkt.prices(syms)
+        for r in takip.limits(state):
+            if now_ts >= r["ts"] + tc["limit_gecerlilik_saat"] * 3600:
+                cancelled(r)
+                continue
+            px = prices.get(r["symbol"])
+            if px is not None and tc["limit_tp1_iptal"] and takip.limit_tp1_before_fill(r, px):
+                cancelled(r, "iptal_tp1")
+                continue
+            if px is not None and takip.limit_touched(r, px):
+                takip.mark_filled(r, now_ts, at, key_now(), tc["maker_ucret"])
+                events.append(f"limit doldu: {r['symbol']} (fiyat {px})")
+            r["son_kontrol"] = int(now_ts)
         for r in takip.entered(state):
             px = prices.get(r["symbol"])
             if px is None:
                 continue
             res = takip.position_status(r, px)
             if res:
-                k = takip.close_position(state, r, res, now_ts, at)
-                events.append(f"sanal işlem kapandı: {r['symbol']} {res} {k:+.2f}$ (fiyat {px})")
-                log(f"[kapandı] {r['symbol']} {res} tahmini {k:+.2f}$")
+                closed(r, res, takip.close_position(state, r, res, now_ts, at))
             r["son_kontrol"] = int(now_ts)
         new_notes = hesap.refresh(acct, state, cfg, now_ts)
         for title, body, tags in new_notes:
