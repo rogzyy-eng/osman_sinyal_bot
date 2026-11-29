@@ -41,6 +41,16 @@
    "tp2": 0.5012,
    "ts": 1795988349
   },
+  "HYPEUSDT|SHORT": {
+   "at": "30.11.2026 01:27",
+   "entry": 63.928,
+   "setup": "breakout",
+   "sl": 64.488,
+   "tf": "15m",
+   "tp1": 62.275,
+   "tp2": 60.892,
+   "ts": 1795991271
+  },
   "NEARUSDT|SHORT": {
    "at": "30.11.2026 00:39",
    "entry": 2.94,
@@ -50,6 +60,16 @@
    "tp1": 2.902,
    "tp2": 2.855,
    "ts": 1795988349
+  },
+  "ZECUSDT|SHORT": {
+   "at": "30.11.2026 01:27",
+   "entry": 732.34,
+   "setup": "breakout",
+   "sl": 739.67,
+   "tf": "15m",
+   "tp1": 716.54,
+   "tp2": 690.42,
+   "ts": 1795991271
   }
  },
  "sinyaller": [
@@ -181,7 +201,7 @@
    "at": "30.11.2026 00:39",
    "atr": 0.0022223620685981674,
    "breakout_time": "00:30",
-   "durum": "izleniyor",
+   "durum": "kacti_tp1",
    "entry": 0.5104,
    "id": "FILUSDT|SHORT|1795988349",
    "rr1": 1.69,
@@ -191,7 +211,7 @@
    "side": "SHORT",
    "sl": 0.513,
    "son_kontrol": 1795989072,
-   "sonuc": null,
+   "sonuc": "kacti_tp1",
    "step": null,
    "symbol": "FILUSDT",
    "tf": "5m",
@@ -210,7 +230,7 @@
    "at": "30.11.2026 00:39",
    "atr": 0.013638522277047102,
    "breakout_time": "00:30",
-   "durum": "izleniyor",
+   "durum": "kacti_tp1",
    "entry": 2.94,
    "id": "NEARUSDT|SHORT|1795988349",
    "rr1": 1.84,
@@ -220,7 +240,7 @@
    "side": "SHORT",
    "sl": 2.957,
    "son_kontrol": 1795989072,
-   "sonuc": null,
+   "sonuc": "kacti_tp1",
    "step": null,
    "symbol": "NEARUSDT",
    "tf": "5m",
@@ -233,6 +253,64 @@
    "zone": [
     2.94,
     2.952
+   ]
+  },
+  {
+   "at": "30.11.2026 01:27",
+   "atr": 0.5166435675626067,
+   "breakout_time": "00:30",
+   "durum": "izleniyor",
+   "entry": 63.928,
+   "id": "HYPEUSDT|SHORT|1795991271",
+   "rr1": 2.62,
+   "rr2": 4.88,
+   "setup": "breakout",
+   "setup_tr": "Kırılım sonrası geri test",
+   "side": "SHORT",
+   "sl": 64.488,
+   "son_kontrol": 1795991996,
+   "sonuc": null,
+   "step": null,
+   "symbol": "HYPEUSDT",
+   "tf": "15m",
+   "tick": 0.001,
+   "touches": 6,
+   "tp1": 62.275,
+   "tp2": 60.892,
+   "ts": 1795991271,
+   "vol_mult": 1.72,
+   "zone": [
+    63.928,
+    64.333
+   ]
+  },
+  {
+   "at": "30.11.2026 01:27",
+   "atr": 7.858885037814733,
+   "breakout_time": "00:30",
+   "durum": "izleniyor",
+   "entry": 732.34,
+   "id": "ZECUSDT|SHORT|1795991271",
+   "rr1": 1.92,
+   "rr2": 5.22,
+   "setup": "breakout",
+   "setup_tr": "Kırılım sonrası geri test",
+   "side": "SHORT",
+   "sl": 739.67,
+   "son_kontrol": 1795991996,
+   "sonuc": null,
+   "step": null,
+   "symbol": "ZECUSDT",
+   "tf": "15m",
+   "tick": 0.01,
+   "touches": 7,
+   "tp1": 716.54,
+   "tp2": 690.42,
+   "ts": 1795991271,
+   "vol_mult": 1.63,
+   "zone": [
+    732.34,
+    737.31
    ]
   }
  ],
