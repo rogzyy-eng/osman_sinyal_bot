@@ -5,6 +5,35 @@
   "min_volume_usd": 10000000,
 
   "risk_usd": 5.0,
+  "_risk_aciklama": "risk_usd sadece yedek. Asıl risk hesap.json'daki bakiyeye göre aşağıdaki kademelerden gelir.",
+  "risk_kademeleri": [
+    {"bakiye_en_az": 0,    "risk": 5},
+    {"bakiye_en_az": 4950, "risk": 10},
+    {"bakiye_en_az": 5100, "risk": 15},
+    {"bakiye_en_az": 5300, "risk": 20}
+  ],
+  "hesap": {
+    "_aciklama": "Taban: bakiye bunun altına/eşitine inerse sinyal durur. Risk en fazla (bakiye - taban) x tampon_orani olur, en az min_risk. hedef geçilince bakiye fonlu_baslangic'a sıfırlanır ve taban_fonlu kullanılır (Breakout'un gerçek fonlu hesap kuralına göre düzelt).",
+    "dosya": "hesap.json",
+    "varsayilan_bakiye": 4874.90,
+    "taban_degerlendirme": 4850,
+    "hedef": 5450,
+    "fonlu_baslangic": 5000,
+    "taban_fonlu": 4850,
+    "tampon_orani": 0.25,
+    "min_risk": 2,
+    "max_slot": 2,
+    "kaldirac": 5,
+    "guncelleme_uyari_gun": 3,
+    "bozuk_uyari_saat": 6
+  },
+  "takip": {
+    "_aciklama": "Kaçırılan sinyal hatırlatması (⏰) ve günlük özet.",
+    "hatirlatma_dakika": 60,
+    "gecerlilik_saat": 12,
+    "max_uzaklik_atr": 1.5,
+    "gunluk_ozet_saat": "09:00"
+  },
   "fee_rate": 0.0004,
   "min_rr_tp1": 1.5,
 

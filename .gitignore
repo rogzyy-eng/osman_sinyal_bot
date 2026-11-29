@@ -3,3 +3,4 @@ __pycache__/
 .venv/
 charts/
 .pytest_cache/
+.ntfy_topic_local

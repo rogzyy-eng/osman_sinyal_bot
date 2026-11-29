@@ -38,5 +38,6 @@ def mark(state, s, at_str, now=None):
 
 def save(state, path):
     with open(path, "w", encoding="utf-8") as f:
-        json.dump(state, f, indent=1, ensure_ascii=False, sort_keys=True)
+        json.dump(state, f, indent=1, ensure_ascii=False, sort_keys=True,
+                  default=lambda o: o.item() if hasattr(o, "item") else str(o))
         f.write("\n")
