@@ -1,5 +1,5 @@
 {
-  "_nasil": "Bakiyen değişince ya da emir verip kapatınca burayı güncelle. bakiye: Breakout'taki gerçekleşmiş bakiye (nokta ile, örn 4874.90). acik_islemler: açık pozisyonların VE bekleyen limit emirlerin (en fazla 2). Boşsa [] yaz. guncelleme: bugünün tarihi ve saati. Tırnak ve virgülleri silme.",
+  "_nasil": "Bakiyen değişince ya da emir verip kapatınca burayı güncelle. bakiye: Breakout'taki gerçekleşmiş bakiye (nokta ile, örn 4874.90). acik_islemler: açık pozisyonların VE bekleyen limit emirlerin (en fazla 2). Boşsa [] yaz. Botun ŞİMDİ GİR dediği işlemi girmediysen guncelleme saatini yenile. guncelleme: bugünün tarihi ve saati. Tırnak ve virgülleri silme.",
   "bakiye": 4874.90,
   "acik_islemler": [
     {"coin": "PENGUUSDT", "yon": "LONG"},

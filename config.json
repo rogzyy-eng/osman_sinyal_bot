@@ -28,10 +28,15 @@
     "bozuk_uyari_saat": 6
   },
   "takip": {
-    "_aciklama": "Kaçırılan sinyal hatırlatması (⏰) ve günlük özet.",
-    "hatirlatma_dakika": 60,
+    "_aciklama": "Kurulum bulununca bildirim YOK, sessizce izlenir. Fiyat girişe (tolerans içinde) gelince tek 'ŞİMDİ GİR (piyasa)' bildirimi. Her iş ~13 dk boyunca her 60 sn fiyat kontrol eder.",
     "gecerlilik_saat": 12,
-    "max_uzaklik_atr": 1.5,
+    "tolerans_atr": 0.15,
+    "tolerans_yuzde": 0.1,
+    "kacirma_atr": 0.5,
+    "taker_ucret": 0.0005,
+    "max_izleme": 4,
+    "izleme_dakika": 13,
+    "kontrol_saniye": 60,
     "gunluk_ozet_saat": "09:00"
   },
   "fee_rate": 0.0004,

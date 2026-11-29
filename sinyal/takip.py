@@ -1,111 +1,176 @@
-"""Gönderilen sinyallerin takibi: kaçırılan ama hâlâ geçerli sinyal hatırlatması (⏰) ve günlük özet.
+"""Kurulum takibi: bulunan kurulum SESSİZCE 'izleniyor' olarak kaydedilir. Fiyat giriş seviyesine
+gelince TEK bir '🟢 ŞİMDİ GİR (piyasa)' bildirimi gönderilir ve işlem sanal olarak 'girildi' sayılır.
 
-Her sinyal state.json'da "sinyaller" listesinde tutulur. Durumlar:
-  aktif        : gönderildi, takip ediliyor
-  alindi       : Osman hesap.json'da açık işlem olarak yazdı
-  hatirlatildi : ⏰ hatırlatma gönderildi (bir daha gönderilmez)
-  bitti        : limit doldu / TP1'e kaçtı / süresi doldu (hatırlatma yok)
+state.json -> "sinyaller" listesindeki durumlar:
+  izleniyor  : fiyatın giriş seviyesine gelmesi bekleniyor (en fazla 12 saat)
+  girildi    : ŞİMDİ GİR gönderildi; bot o fiyattan girdiğini varsayar (sanal açık işlem, slot sayılır)
+  kapandi    : sanal işlem TP1'de ya da stopta kapandı (sonuc: tp1 / sl, kar: tahmini $)
+  kacirildi  : fiyat girişi 0,5 ATR'den fazla geçti ya da stopa gitti (bildirim yok)
+  kacti_tp1  : fiyat girişe gelmeden TP1'e gitti (bildirim yok)
+  suresi_doldu / yenilendi / unutuldu
 """
 import time
+
+from .sizing import display_qty, net_rr
+from .data import split_symbol
 
 TF_MS = {"1m": 60_000, "5m": 300_000, "15m": 900_000, "30m": 1_800_000, "1h": 3_600_000, "4h": 14_400_000}
 
 KEEP = ("symbol", "side", "tf", "setup", "setup_tr", "entry", "sl", "tp1", "tp2", "rr1", "rr2", "atr", "tick",
-        "step", "touches", "zone")
+        "step", "touches", "zone", "breakout_time", "vol_mult")
 
 
-def record(state, s, at_str, now_ts=None):
+def _f(x):
+    return float(x) if x is not None else None
+
+
+def record_watch(state, s, at_str, now_ts=None):
+    """Kurulumu sessizce izlemeye al."""
     now_ts = int(now_ts or time.time())
-    for old in state.get("sinyaller", []):   # aynı coin+yön için eski sinyal yerini yenisine bırakır
-        if old["symbol"] == s["symbol"] and old["side"] == s["side"] and old["durum"] == "aktif":
-            old["durum"], old["sonuc"] = "bitti", "yenilendi"
+    for old in state.get("sinyaller", []):   # aynı coin+yön için eski izleme yerini yenisine bırakır
+        if old["symbol"] == s["symbol"] and old["side"] == s["side"] and old["durum"] == "izleniyor":
+            old["durum"], old["sonuc"] = "yenilendi", "yenilendi"
     rec = {k: s.get(k) for k in KEEP}
-    rec.update(id=f"{s['symbol']}|{s['side']}|{now_ts}", ts=now_ts, at=at_str, durum="aktif", sonuc=None)
+    for k in ("entry", "sl", "tp1", "tp2", "atr"):
+        rec[k] = _f(rec[k])
+    rec.update(id=f"{s['symbol']}|{s['side']}|{now_ts}", ts=now_ts, at=at_str, durum="izleniyor", sonuc=None,
+               son_kontrol=now_ts)
     state.setdefault("sinyaller", []).append(rec)
     return rec
 
 
 def prune(state, keep_hours=72, now_ts=None):
     now_ts = now_ts or time.time()
-    state["sinyaller"] = [r for r in state.get("sinyaller", []) if r.get("ts", 0) > now_ts - keep_hours * 3600]
+    state["sinyaller"] = [r for r in state.get("sinyaller", [])
+                          if r.get("ts", 0) > now_ts - keep_hours * 3600
+                          or (r.get("durum") == "girildi" and r.get("ts", 0) > now_ts - 7 * 86400)]
 
 
-def evaluate(sig, df, tf_ms, until_ms, fill_deadline_ms=None):
-    """Sinyal zamanından sonraki mumlara bakar. Döner:
-      'bekliyor'  : giriş dokunulmadı, TP1'e de gidilmedi (hâlâ geçerli olabilir)
-      'kacti_tp1' : giriş dolmadan fiyat TP1'e gitti
-      'dolmadi'   : süre içinde giriş hiç dolmadı
-      'doldu'     : giriş doldu, henüz TP1/stop yok
-      'tp1' / 'sl': giriş doldu, sonra TP1 / stop (aynı mumda stop+giriş = stop, temkinli)
-    """
-    start = sig["ts"] * 1000
+def watching(state):
+    return [r for r in state.get("sinyaller", []) if r.get("durum") == "izleniyor"]
+
+
+def entered(state):
+    return [r for r in state.get("sinyaller", []) if r.get("durum") == "girildi"]
+
+
+# ---------------------------------------------------------------- izlenen kurulum
+def tolerance(sig, cfg):
+    tc = cfg["takip"]
+    return max(tc["tolerans_atr"] * sig["atr"], tc["tolerans_yuzde"] / 100 * sig["entry"])
+
+
+def watch_status(sig, price, cfg):
+    """Anlık fiyata göre: 'gir' | 'bekle' | 'kacirildi' | 'kacti_tp1'."""
+    tc = cfg["takip"]
+    e, sl, tp1, a = sig["entry"], sig["sl"], sig["tp1"], sig["atr"]
+    tol, past = tolerance(sig, cfg), tc["kacirma_atr"] * a
+    if sig["side"] == "LONG":
+        if price >= tp1:
+            return "kacti_tp1"
+        if price <= sl or price <= e - past:
+            return "kacirildi"
+        return "gir" if price <= e + tol else "bekle"
+    if price <= tp1:
+        return "kacti_tp1"
+    if price >= sl or price >= e + past:
+        return "kacirildi"
+    return "gir" if price >= e - tol else "bekle"
+
+
+def watch_gap_status(sig, df, since_ms, tf_ms, cfg):
+    """İki kontrol arasındaki mumlar: fiyat girişi çok geçti mi / girişe gelmeden TP1'e gitti mi? Yoksa None."""
+    tc = cfg["takip"]
+    e, sl, tp1, a = sig["entry"], sig["sl"], sig["tp1"], sig["atr"]
+    past = tc["kacirma_atr"] * a
     long_ = sig["side"] == "LONG"
-    e, sl, tp1 = sig["entry"], sig["sl"], sig["tp1"]
-    filled = False
     for t, h, l in zip(df.t.values, df.h.values, df.l.values):
-        if t + tf_ms <= start:      # sinyalden önce kapanmış mum
+        if t + tf_ms <= since_ms:
             continue
-        if t >= until_ms:
-            break
-        if not filled:
-            if fill_deadline_ms and t >= fill_deadline_ms:
-                return "dolmadi"
-            touched = l <= e if long_ else h >= e
-            if not touched:
-                if (h >= tp1) if long_ else (l <= tp1):
-                    return "kacti_tp1"
-                continue
-            filled = True
-            if (l <= sl) if long_ else (h >= sl):
-                return "sl"
+        if long_:
+            if l <= sl or l <= e - past:
+                return "kacirildi"
+            if h >= tp1:
+                return "kacti_tp1"
+        else:
+            if h >= sl or h >= e + past:
+                return "kacirildi"
+            if l <= tp1:
+                return "kacti_tp1"
+    return None
+
+
+def market_plan(sig, price, risk, max_notional, cfg):
+    """Piyasa fiyatından giriş planı (taker ücreti her iki tarafta). ok=False ise R:R yetmiyor."""
+    fee = cfg["takip"]["taker_ucret"]
+    base, mult = split_symbol(sig["symbol"])
+    per_unit = abs(price - sig["sl"]) + (price + sig["sl"]) * fee
+    raw = risk / per_unit
+    capped = False
+    if max_notional and raw * price > max_notional:
+        raw, capped = max_notional / price, True
+    coins = display_qty(raw, mult)
+    size = coins / mult
+    rr1, rr2 = net_rr(price, sig["sl"], sig["tp1"], fee), net_rr(price, sig["sl"], sig["tp2"], fee)
+    return dict(symbol=sig["symbol"], base=base, mult=mult, price=price, size_exchange=size, qty_coins=coins,
+                notional_usd=size * price, risk_total_usd=size * per_unit, leverage_capped=capped,
+                tp1_net_usd=size * (abs(sig["tp1"] - price) - (price + sig["tp1"]) * fee),
+                tp2_net_usd=size * (abs(sig["tp2"] - price) - (price + sig["tp2"]) * fee),
+                rr1=rr1, rr2=rr2, fee=fee, ok=rr1 >= cfg["min_rr_tp1"] and coins > 0)
+
+
+def mark_entered(sig, plan, now_ts, at_str, defter_key):
+    sig.update(durum="girildi", giris=float(plan["price"]), giris_ts=int(now_ts), giris_at=at_str,
+               miktar=float(plan["size_exchange"]), risk_usd=round(float(plan["risk_total_usd"]), 2),
+               ucret=plan["fee"], defter=defter_key)
+
+
+# ---------------------------------------------------------------- sanal açık işlem
+def position_status(pos, price):
+    if pos["side"] == "LONG":
+        return "sl" if price <= pos["sl"] else ("tp1" if price >= pos["tp1"] else None)
+    return "sl" if price >= pos["sl"] else ("tp1" if price <= pos["tp1"] else None)
+
+
+def position_gap_status(pos, df, since_ms, tf_ms):
+    long_ = pos["side"] == "LONG"
+    for t, h, l in zip(df.t.values, df.h.values, df.l.values):
+        if t + tf_ms <= since_ms:
             continue
-        if (l <= sl) if long_ else (h >= sl):
-            return "sl"
-        if (h >= tp1) if long_ else (l <= tp1):
+        hit_sl = l <= pos["sl"] if long_ else h >= pos["sl"]
+        hit_tp = h >= pos["tp1"] if long_ else l <= pos["tp1"]
+        if hit_sl:
+            return "sl"     # aynı mumda ikisi de varsa temkinli: stop
+        if hit_tp:
             return "tp1"
-    return "doldu" if filled else "bekliyor"
+    return None
 
 
-def reminder_candidates(state, acik_coin_check, now_ts, cfg):
-    """Hatırlatma için fiyat kontrolü gereken sinyaller; süresi dolanları ve alınanları işaretler."""
-    tc = cfg["takip"]
-    out = []
-    for r in state.get("sinyaller", []):
-        if r["durum"] != "aktif":
-            continue
-        age = now_ts - r["ts"]
-        if acik_coin_check(r["symbol"]):
-            r["durum"] = "alindi"
-            continue
-        if age > tc["gecerlilik_saat"] * 3600:
-            r["durum"] = "bitti"
-            r["sonuc"] = r.get("sonuc") or "suresi_doldu"
-            continue
-        if age >= tc["hatirlatma_dakika"] * 60:
-            out.append(r)
-    return out
+def pnl(pos, result):
+    e, q, f = pos["giris"], pos["miktar"], pos.get("ucret", 0.0005)
+    x = pos["sl"] if result == "sl" else pos["tp1"]
+    move = (x - e) if pos["side"] == "LONG" else (e - x)
+    return q * (move - (e + x) * f)
 
 
-def check_reminder(r, df, now_ts, cfg):
-    """(gönder_mi, son_fiyat). Gönderilmeyecekse sinyalin durumunu günceller."""
-    tc = cfg["takip"]
-    tf_ms = TF_MS["5m"]
-    res = evaluate(r, df, tf_ms, now_ts * 1000 + tf_ms)
-    price = float(df.c.values[-1])
-    if res != "bekliyor":
-        r["durum"], r["sonuc"] = "bitti", res
-        return False, price
-    if abs(price - r["entry"]) > tc["max_uzaklik_atr"] * float(r["atr"] or 0):
-        return False, price       # şimdilik çok uzak; sonra yaklaşırsa hatırlatılabilir
-    return True, price
+def close_position(state, pos, result, now_ts, at_str):
+    """Sanal işlemi kapat, tahmini kârı deftere yaz (defter anahtarı aynıysa)."""
+    k = round(pnl(pos, result), 2)
+    pos.update(durum="kapandi", sonuc=result, kar=k, kapanis_ts=int(now_ts), kapanis_at=at_str)
+    d = state.get("defter")
+    if d and d.get("anahtar") == pos.get("defter"):
+        d["kar"] = round(float(d.get("kar", 0.0)) + k, 2)
+    return k
 
 
-def outcome_counts(results):
-    c = {"tp1": 0, "sl": 0, "dolmadi": 0, "kacti_tp1": 0, "doldu": 0, "bekliyor": 0, "veri_yok": 0}
-    for x in results:
-        c[x] = c.get(x, 0) + 1
-    return c
+SONUC_TR = {"tp1": "✅ TP1", "sl": "❌ Stop", "girildi": "⏳ Açık", "kacirildi": "⏩ Kaçtı",
+            "kacti_tp1": "⏩ Girişe gelmeden TP1", "suresi_doldu": "⌛ Girişe gelmedi", "izleniyor": "👀 İzleniyor",
+            "unutuldu": "🗑 Unutuldu", "yenilendi": "🔁 Yenilendi"}
 
 
-SONUC_TR = {"tp1": "✅ TP1", "sl": "❌ Stop", "dolmadi": "⏸ Dolmadı", "kacti_tp1": "⏸ Dolmadan TP1'e kaçtı",
-            "doldu": "⏳ Doldu, sonuç yok", "bekliyor": "⏳ Bekliyor", "veri_yok": "❔ Veri yok"}
+def outcome(r):
+    if r["durum"] == "kapandi":
+        return r["sonuc"]
+    if r["durum"] in ("kacirildi", "kacti_tp1", "suresi_doldu", "girildi", "izleniyor", "unutuldu", "yenilendi"):
+        return r["durum"]
+    return r.get("sonuc") or r["durum"]

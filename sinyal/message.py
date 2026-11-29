@@ -64,69 +64,53 @@ def account_lines(acct):
     """Bildirimin altına eklenen kısa hesap satırları."""
     if not acct:
         return []
-    out = [f"💰 Bakiye ${tr_num(acct['bakiye'], 2)} → işlem başı risk ${tr_num(acct['risk'] or 0, 0 if float(acct['risk'] or 0).is_integer() else 2)}"
+    r = float(acct.get("risk") or 0)
+    tahmin = " (tahmini)" if acct.get("tahmini_kar") else ""
+    out = [f"💰 Bakiye ${tr_num(acct['bakiye'], 2)}{tahmin} → işlem başı risk ${tr_num(r, 0 if r.is_integer() else 2)}"
            f" · boş slot {acct['bos_slot']}/{acct.get('max_slot', 2)}"]
     if acct.get("bayat_uyari"):
         out.append(acct["bayat_uyari"])
     return out
 
 
-def build(s, ctx, now_str, cfg, tick=None, acct=None):
-    d = price_decimals(s["entry"], tick)
-    p = lambda x: tr_num(x, d)  # noqa: E731
-    side_icon = "🟢" if s["side"] == "LONG" else "🔴"
-    q = s["qty_coins"]
-    qd = qty_decimals(q)
-    title = f"{side_icon} {s['base']} {s['side']} · {s['tf']} · Limit {p(s['entry'])}"
-    lines = [
-        f"{side_icon} {s['symbol']} – {s['side']}",
-        f"⏱ Zaman dilimi: {s['tf']}",
-        f"🧩 Kurulum: {s['setup_tr']} ({s['touches']} kez test edilmiş {p(s['zone'][0])}–{p(s['zone'][1])} bölgesi"
-        + (f", kırılım {s['breakout_time']} mumunda {tr_num(s['vol_mult'], 1)}x hacimle" if s.get("vol_mult") else "")
-        + ")",
-        f"₿ BTC/ETH: {btc_eth_text(ctx)}",
-        "",
-        f"📍 Giriş: {p(s['entry'])} LİMİT emir (şu an fiyat {p(s['price'])})",
-        f"🛑 Stop: {p(s['sl'])}",
-        f"🎯 TP1: {p(s['tp1'])} (net {usd(s['tp1_net_usd'])}, R:R {tr_num(s['rr1'], 1)})",
-        f"🎯 TP2: {p(s['tp2'])} (net {usd(s['tp2_net_usd'])}, R:R {tr_num(s['rr2'], 1)})",
-        f"📦 Miktar: {tr_num(s['qty_coins'], qd)} {s['base']} (~${tr_num(s['notional_usd'], 0)} pozisyon)",
-        f"💸 Risk: ~${tr_num(s['risk_total_usd'], 2)} (ücretler dahil)"
-        + (" · 5x kaldıraç sınırı yüzünden pozisyon küçültüldü" if s.get("leverage_capped") else ""),
-        *account_lines(acct),
-        "",
-        "⚠️ Piyasadan girme, fiyatın peşinden koşma. Tam bu fiyat ve miktarla limit emir ver. "
-        "Stopu daraltma, pozisyona ekleme yapma.",
-        f"Emir dolmadan fiyat TP1'e ulaşır ya da stopun ({p(s['sl'])}) ötesine geçerse emri iptal et.",
-        f"RSI {tr_num(s['rsi'], 0)} · 15m trend {'yukarı' if s['side'] == 'LONG' else 'aşağı'} · Sinyal saati {now_str} (İstanbul)",
-        "",
-        DISCLAIMER,
-    ]
-    return title, "\n".join(lines)
+def setup_text(r, p):
+    t = f"{r['setup_tr']} ({r.get('touches')} kez test edilmiş {p(r['zone'][0])}–{p(r['zone'][1])} bölgesi"
+    if r.get("vol_mult"):
+        t += f", kırılım {r.get('breakout_time')} mumunda {tr_num(r['vol_mult'], 1)}x hacimle"
+    return t + ")"
 
 
-def build_reminder(r, s, price, now_str, acct):
-    """⏰ Kaçırdıysan hâlâ geçerli: aynı seviyeler, miktar şimdiki riskle yeniden hesaplanmış."""
+def build_entry(r, plan, now, acct, ctx=None, test=False):
+    """🟢 ŞİMDİ GİR (piyasa): fiyat giriş seviyesine geldi. Miktar şu anki fiyat ve riske göre."""
     d = price_decimals(r["entry"], r.get("tick"))
     p = lambda x: tr_num(x, d)  # noqa: E731
-    icon = "🟢" if r["side"] == "LONG" else "🔴"
-    title = f"⏰ Kaçırdıysan hâlâ geçerli: {s['base']} {r['side']} · Limit {p(r['entry'])}"
+    base, side = plan["base"], r["side"]
+    stamp = now.strftime("%H:%M:%S")
+    q = plan["qty_coins"]
+    title = f"🟢 ŞİMDİ GİR (piyasa): {base} {side}"
     lines = [
-        f"⏰ Kaçırdıysan hâlâ geçerli: {icon} {r['symbol']} – {r['side']} ({r['tf']})",
-        f"İlk sinyal: {r['at']} (İstanbul). Limit henüz dolmadı, fiyat stopa ya da TP1'e gitmedi.",
+        f"🟢 ŞİMDİ GİR (piyasa): {r['symbol']} {side} ({r['tf']})",
+        f"💲 Fiyat şu an {p(plan['price'])} · bildirim saati {stamp} (İstanbul)",
         "",
-        f"📍 Giriş: {p(r['entry'])} LİMİT emir (şu an fiyat {p(price)})",
+        f"📦 Miktar: {tr_num(q, qty_decimals(q))} {base} (~${tr_num(plan['notional_usd'], 0)} pozisyon), PİYASA emri",
         f"🛑 Stop: {p(r['sl'])}",
-        f"🎯 TP1: {p(r['tp1'])} (net {usd(s['tp1_net_usd'])})",
-        f"🎯 TP2: {p(r['tp2'])} (net {usd(s['tp2_net_usd'])})",
-        f"📦 Miktar: {tr_num(s['qty_coins'], qty_decimals(s['qty_coins']))} {s['base']} (~${tr_num(s['notional_usd'], 0)} pozisyon)",
-        f"💸 Risk: ~${tr_num(s['risk_total_usd'], 2)} (ücretler dahil, şimdiki bakiyeye göre)"
-        + (" · 5x kaldıraç sınırı yüzünden pozisyon küçültüldü" if s.get("leverage_capped") else ""),
+        f"🎯 TP1: {p(r['tp1'])} (net {usd(plan['tp1_net_usd'])}, R:R {tr_num(plan['rr1'], 1)})",
+        f"🎯 TP2: {p(r['tp2'])} (net {usd(plan['tp2_net_usd'])}, R:R {tr_num(plan['rr2'], 1)})",
+        f"💸 Risk: ~${tr_num(plan['risk_total_usd'], 2)} (ücretler dahil)"
+        + (" · 5x kaldıraç sınırı yüzünden pozisyon küçültüldü" if plan.get("leverage_capped") else ""),
         *account_lines(acct),
         "",
-        "Emri verdiysen hesap.json'daki acik_islemler listesine ekle. Bu sinyal için başka hatırlatma gelmez.",
-        f"Bildirim saati {now_str} (İstanbul)",
+        "Fiyat bu seviyeden uzaklaştıysa girme.",
+        "Girince stop ve TP'yi hemen koy. Stopu daraltma, pozisyona ekleme yapma.",
         "",
-        DISCLAIMER,
+        f"🧩 Kurulum: {setup_text(r, p)}",
+        f"📍 Plan giriş seviyesi {p(r['entry'])} · kurulum {r['at']} saatinde bulundu",
     ]
+    if ctx:
+        lines.append(f"₿ BTC/ETH: {btc_eth_text(ctx)}")
+    if not test:
+        lines += ["",
+                  "Bot bu işleme girdiğini varsayar ve takip eder. Girmediysen: hesap.json'da guncelleme'yi şimdiki "
+                  "saat yap ve kaydet, bot bu işlemi unutur."]
+    lines += ["", DISCLAIMER]
     return title, "\n".join(lines)

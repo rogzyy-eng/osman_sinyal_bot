@@ -86,6 +86,9 @@ class Binance:
         k = http_get(self.U + "/fapi/v1/klines", {"symbol": sym, "interval": tf, "limit": n})
         return _df([r[:6] for r in k])
 
+    def prices(self, wanted):
+        return {t["symbol"]: float(t["price"]) for t in http_get(self.U + "/fapi/v1/ticker/price") if t["symbol"] in wanted}
+
 
 class Bybit:
     key = "bybit"
@@ -122,6 +125,10 @@ class Bybit:
                      {"category": "linear", "symbol": self.ex(sym), "interval": self.IV[tf], "limit": min(n, 1000)})
         return _df([r[:6] for r in k["result"]["list"]], newest_first=True)
 
+    def prices(self, wanted):
+        tk = {t["symbol"]: t for t in http_get(self.U + "/v5/market/tickers", {"category": "linear"})["result"]["list"]}
+        return {sym: float(tk[self.ex(sym)]["lastPrice"]) for sym in wanted if self.ex(sym) in tk}
+
 
 class OKX:
     key = "okx"
@@ -151,6 +158,15 @@ class OKX:
         k = http_get(self.U + "/api/v5/market/candles", {"instId": iid, "bar": self.BAR[tf], "limit": min(n, 300)})["data"]
         return _df([r[:5] + [r[6]] for r in k], newest_first=True, scale=mult)
 
+    def prices(self, wanted):
+        tk = {t["instId"]: t for t in http_get(self.U + "/api/v5/market/tickers", {"instType": "SWAP"})["data"]}
+        out = {}
+        for sym in wanted:
+            iid, mult = self.ex(sym)
+            if iid in tk:
+                out[sym] = float(tk[iid]["last"]) * mult
+        return out
+
 
 class BinanceSpot:
     """Son çare: Binance Spot verisi (data-api.binance.vision coğrafi engelsizdir). Fiyatlar vadeliye çok yakındır."""
@@ -176,6 +192,15 @@ class BinanceSpot:
         s, mult = self.ex(sym)
         k = http_get(self.U + "/api/v3/klines", {"symbol": s, "interval": tf, "limit": min(n, 1000)})
         return _df([r[:6] for r in k], scale=mult)
+
+    def prices(self, wanted):
+        tk = {t["symbol"]: float(t["price"]) for t in http_get(self.U + "/api/v3/ticker/price")}
+        out = {}
+        for sym in wanted:
+            s, mult = self.ex(sym)
+            if s in tk:
+                out[sym] = tk[s] * mult
+        return out
 
 
 SOURCES = {c.key: c for c in (Binance, Bybit, OKX, BinanceSpot)}
@@ -228,3 +253,24 @@ class Market:
                 if isinstance(e, Blocked) and src is self.primary:
                     self.log(f"[uyarı] {src.key} kline engellendi, sıradaki kaynağa geçiliyor: {e}")
         raise RuntimeError(f"{sym} {tf} verisi alınamadı: {last}")
+
+    def prices(self, wanted):
+        """Hafif fiyat sorgusu (tek istek, tüm semboller). Eksik kalan semboller sıradaki kaynaktan."""
+        wanted = set(wanted)
+        out = {}
+        start = self.order.index(self.primary) if self.primary in self.order else 0
+        blocked = self.__dict__.setdefault("_price_blocked", set())
+        for src in self.order[start:]:
+            if not wanted - set(out):
+                break
+            if src.key in blocked:
+                continue
+            try:
+                self._simulated_block(src)
+                got = src.prices(wanted - set(out))
+                out.update(got)
+            except Exception as e:
+                if isinstance(e, Blocked):
+                    blocked.add(src.key)   # engelli kaynağı bu işte bir daha deneme
+                self.log(f"[uyarı] {src.key} fiyat alınamadı: {e}")
+        return out

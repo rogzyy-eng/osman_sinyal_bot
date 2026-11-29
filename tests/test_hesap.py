@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 
 from sinyal import hesap, takip
-from sinyal.message import add_sizing, build_reminder
+from sinyal.message import add_sizing, build_entry
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CFG = json.load(open(os.path.join(ROOT, "config.json"), encoding="utf-8"))
@@ -144,7 +144,7 @@ class HesapParsing(unittest.TestCase):
         self.assertIsNone(a["bayat_uyari"])
 
     def test_target_reached_resets_to_funded(self):
-        state = {"sinyaller": [{"id": "x", "symbol": "NEARUSDT", "durum": "aktif", "ts": NOW}]}
+        state = {"sinyaller": [{"id": "x", "symbol": "NEARUSDT", "durum": "izleniyor", "ts": NOW}]}
         a, notes = hesap.resolve(fresh_text(5460, '[{"coin":"FIL"}]'), state, CFG, TZ, NOW)
         self.assertEqual(len(notes), 1)
         self.assertIn("🎉 Hedef $5,450 geçildi, fonlu hesap: bakiye $5,000'e sıfırlandı", notes[0][1])
@@ -152,7 +152,7 @@ class HesapParsing(unittest.TestCase):
         self.assertEqual((a["bakiye"], a["acik_islemler"], a["bos_slot"]), (5000.0, [], 2))
         self.assertEqual(a["taban"], CFG["hesap"]["taban_fonlu"])
         self.assertEqual(a["risk"], hesap.risk_for(5000, CFG["hesap"]["taban_fonlu"], CFG)[0])
-        self.assertEqual(state["sinyaller"][0]["durum"], "bitti")
+        self.assertEqual(state["sinyaller"][0]["durum"], "unutuldu")
         # aynı dosya tekrar okununca yeni bildirim yok, sıfırlama geçerli kalır
         a, notes = hesap.resolve(fresh_text(5460, '[{"coin":"FIL"}]'), state, CFG, TZ, NOW + 900)
         self.assertEqual(notes, [])
@@ -171,74 +171,142 @@ def candles(rows, start_ms, tf_ms=300_000):
     return pd.DataFrame([dict(t=start_ms + i * tf_ms, o=c, h=h, l=l, c=c, v=1.0) for i, (h, l, c) in enumerate(rows)])
 
 
-class Reminders(unittest.TestCase):
-    SIG = dict(symbol="NEARUSDT", side="LONG", tf="15m", setup="sr", setup_tr="Destek tepkisi", entry=2.00, sl=1.95,
-               tp1=2.10, tp2=2.15, rr1=1.8, rr2=2.7, atr=0.02, tick=0.001, step=0.1, touches=2, zone=[1.99, 2.0])
+SIG = dict(symbol="NEARUSDT", side="LONG", tf="15m", setup="sr", setup_tr="Destek tepkisi", entry=2.00, sl=1.95,
+           tp1=2.10, tp2=2.15, rr1=1.8, rr2=2.7, atr=0.02, tick=0.001, step=0.1, touches=2, zone=[1.99, 2.0])
 
-    def setup_state(self):
+
+class Watching(unittest.TestCase):
+    def rec(self, **kw):
         state = {}
-        takip.record(state, dict(self.SIG), "29.11.2026 20:00", NOW)
+        takip.record_watch(state, dict(SIG, **kw), "29.11.2026 20:00", NOW)
         return state, state["sinyaller"][0]
 
-    def test_evaluate_outcomes(self):
-        s0 = NOW * 1000
-        r = dict(self.SIG, ts=NOW)
-        tf = 300_000
-        self.assertEqual(takip.evaluate(r, candles([(2.03, 2.01, 2.02)] * 5, s0), tf, s0 + 10 * tf), "bekliyor")
-        self.assertEqual(takip.evaluate(r, candles([(2.03, 2.01, 2.02), (2.11, 2.02, 2.1)], s0), tf, s0 + 10 * tf), "kacti_tp1")
-        self.assertEqual(takip.evaluate(r, candles([(2.03, 1.99, 2.0), (2.11, 2.0, 2.1)], s0), tf, s0 + 10 * tf), "tp1")
-        self.assertEqual(takip.evaluate(r, candles([(2.03, 1.99, 2.0), (2.0, 1.94, 1.95)], s0), tf, s0 + 10 * tf), "sl")
-        self.assertEqual(takip.evaluate(r, candles([(2.01, 1.94, 1.95)], s0), tf, s0 + 10 * tf), "sl")
-        self.assertEqual(takip.evaluate(r, candles([(2.03, 1.99, 2.0)], s0), tf, s0 + 10 * tf), "doldu")
-        # sinyalden önce kapanmış mumlar sayılmaz
-        self.assertEqual(takip.evaluate(r, candles([(2.2, 1.9, 2.0), (2.03, 2.01, 2.02)], s0 - tf), tf, s0 + 10 * tf), "bekliyor")
-        self.assertEqual(takip.evaluate(r, candles([(2.03, 2.01, 2.02)] * 5, s0), tf, s0 + 10 * tf, s0 + 2 * tf), "dolmadi")
-        short = dict(r, side="SHORT", entry=2.0, sl=2.05, tp1=1.9)
-        self.assertEqual(takip.evaluate(short, candles([(2.01, 1.98, 1.99), (2.0, 1.89, 1.9)], s0), tf, s0 + 10 * tf), "tp1")
-        self.assertEqual(takip.evaluate(short, candles([(1.99, 1.97, 1.98)], s0), tf, s0 + 10 * tf), "bekliyor")
+    def test_record_silent_watch(self):
+        state, r = self.rec()
+        self.assertEqual(r["durum"], "izleniyor")
+        takip.record_watch(state, dict(SIG), "x", NOW + 60)       # aynı coin+yön -> eski yenilendi
+        self.assertEqual([x["durum"] for x in state["sinyaller"]], ["yenilendi", "izleniyor"])
 
-    def test_reminder_timing_and_validity(self):
-        state, r = self.setup_state()
-        no_open = lambda sym: False  # noqa: E731
-        self.assertEqual(takip.reminder_candidates(state, no_open, NOW + 30 * 60, CFG), [])   # 60 dk dolmadı
-        self.assertEqual(takip.reminder_candidates(state, no_open, NOW + 61 * 60, CFG), [r])
-        # hâlâ geçerli: giriş dokunulmadı, fiyat 1,5 ATR içinde (2,02 - 2,00 = 1 ATR)
-        df = candles([(2.03, 2.01, 2.02)] * 12, NOW * 1000)
-        go, price = takip.check_reminder(r, df, NOW + 61 * 60, CFG)
-        self.assertTrue(go)
-        self.assertEqual(price, 2.02)
-        s = dict(symbol=r["symbol"], entry=r["entry"], sl=r["sl"], tp1=r["tp1"], tp2=r["tp2"])
-        add_sizing(s, CFG, r["step"], risk=10, max_notional=hesap.max_notional(4990, CFG))
-        title, body = build_reminder(r, s, price, "29.11.2026 21:01", {"bakiye": 4990, "risk": 10, "bos_slot": 1, "max_slot": 2})
-        self.assertTrue(title.startswith("⏰ Kaçırdıysan hâlâ geçerli: NEAR LONG"))
+    def test_tolerance(self):
+        _, r = self.rec()
+        self.assertAlmostEqual(takip.tolerance(r, CFG), max(0.15 * 0.02, 0.001 * 2.0))   # 0,003
+
+    def test_watch_status_long(self):
+        _, r = self.rec()
+        self.assertEqual(takip.watch_status(r, 2.02, CFG), "bekle")      # henüz gelmedi
+        self.assertEqual(takip.watch_status(r, 2.003, CFG), "gir")       # tolerans içinde
+        self.assertEqual(takip.watch_status(r, 1.995, CFG), "gir")       # biraz geçti ama 0,5 ATR içinde
+        self.assertEqual(takip.watch_status(r, 1.989, CFG), "kacirildi") # 0,5 ATR'den fazla geçti
+        self.assertEqual(takip.watch_status(r, 1.94, CFG), "kacirildi")  # stop
+        self.assertEqual(takip.watch_status(r, 2.10, CFG), "kacti_tp1")
+
+    def test_watch_status_short(self):
+        _, r = self.rec(side="SHORT", sl=2.05, tp1=1.90, tp2=1.85)
+        self.assertEqual(takip.watch_status(r, 1.98, CFG), "bekle")
+        self.assertEqual(takip.watch_status(r, 1.998, CFG), "gir")
+        self.assertEqual(takip.watch_status(r, 2.011, CFG), "kacirildi")
+        self.assertEqual(takip.watch_status(r, 1.90, CFG), "kacti_tp1")
+
+    def test_gap_between_runs(self):
+        _, r = self.rec()
+        s0, tf = NOW * 1000, 300_000
+        self.assertIsNone(takip.watch_gap_status(r, candles([(2.03, 2.01, 2.02)] * 5, s0), s0, tf, CFG))
+        self.assertEqual(takip.watch_gap_status(r, candles([(2.03, 2.01, 2.02), (2.02, 1.98, 1.99)], s0), s0, tf, CFG), "kacirildi")
+        self.assertEqual(takip.watch_gap_status(r, candles([(2.03, 2.01, 2.02), (2.11, 2.02, 2.1)], s0), s0, tf, CFG), "kacti_tp1")
+        # dokunup geri dönmek (0,5 ATR geçmeden) kaçırma sayılmaz, izleme sürer
+        self.assertIsNone(takip.watch_gap_status(r, candles([(2.03, 1.995, 2.02)], s0), s0, tf, CFG))
+        # izlemeden önce kapanmış mumlar sayılmaz
+        self.assertIsNone(takip.watch_gap_status(r, candles([(2.2, 1.9, 2.0), (2.03, 2.01, 2.02)], s0 - tf), s0, tf, CFG))
+
+    def test_market_plan_rr_and_size(self):
+        _, r = self.rec()
+        p = takip.market_plan(r, 2.001, 10, hesap.max_notional(4990, CFG), CFG)
+        f = 0.0005
+        self.assertTrue(p["ok"])
+        self.assertAlmostEqual(p["rr1"], ((2.10 - 2.001) - (2.001 + 2.10) * f) / ((2.001 - 1.95) + (2.001 + 1.95) * f))
+        self.assertLessEqual(p["risk_total_usd"], 10 + 1e-9)
+        self.assertGreater(p["risk_total_usd"], 9.5)
+        # fiyat yukarıda kalırsa R:R 1,5'in altına düşer -> gönderilmez
+        r2 = dict(r, tp1=2.08)
+        self.assertFalse(takip.market_plan(r2, 2.003, 10, None, CFG)["ok"])
+        # kaldıraç sınırı
+        p3 = takip.market_plan(dict(r, sl=2.0, tp1=2.10), 2.0005, 20, hesap.max_notional(4874.9, CFG), CFG)
+        self.assertTrue(p3["leverage_capped"])
+        self.assertLessEqual(p3["notional_usd"], 5 * 4874.9 / 2 + 1e-6)
+
+    def test_entry_message(self):
+        from datetime import datetime
+        _, r = self.rec()
+        p = takip.market_plan(r, 2.001, 10, None, CFG)
+        acct = {"bakiye": 4990, "risk": 10, "bos_slot": 1, "max_slot": 2}
+        title, body = build_entry(r, p, datetime(2026, 11, 29, 21, 5, 7, tzinfo=TZ), acct)
+        self.assertEqual(title, "🟢 ŞİMDİ GİR (piyasa): NEAR LONG")
+        self.assertIn("Fiyat şu an 2,001", body)
+        self.assertIn("21:05:07", body)
+        self.assertIn("Fiyat bu seviyeden uzaklaştıysa girme.", body)
         self.assertIn("Stop: 1,950", body)
-        self.assertLessEqual(s["risk_total_usd"], 10 + 1e-9)
-        # çok uzak (3 ATR): şimdilik gönderilmez ama aktif kalır
-        df_far = candles([(2.07, 2.05, 2.06)] * 12, NOW * 1000)
-        go, _ = takip.check_reminder(r, df_far, NOW + 61 * 60, CFG)
-        self.assertFalse(go)
-        self.assertEqual(r["durum"], "aktif")
 
-    def test_no_reminder_after_tp1_or_fill(self):
-        for rows, res in (([(2.03, 2.01, 2.02), (2.11, 2.05, 2.1)], "kacti_tp1"),
-                          ([(2.03, 1.99, 2.0), (2.0, 1.94, 1.95)], "sl"),
-                          ([(2.03, 1.99, 2.01)], "doldu")):
-            state, r = self.setup_state()
-            go, _ = takip.check_reminder(r, candles(rows, NOW * 1000), NOW + 61 * 60, CFG)
-            self.assertFalse(go)
-            self.assertEqual((r["durum"], r["sonuc"]), ("bitti", res))
 
-    def test_taken_and_expired(self):
-        state, r = self.setup_state()
-        self.assertEqual(takip.reminder_candidates(state, lambda sym: sym == "NEARUSDT", NOW + 61 * 60, CFG), [])
-        self.assertEqual(r["durum"], "alindi")
-        state, r = self.setup_state()
-        self.assertEqual(takip.reminder_candidates(state, lambda sym: False, NOW + 13 * 3600, CFG), [])
-        self.assertEqual((r["durum"], r["sonuc"]), ("bitti", "suresi_doldu"))
-        # hatırlatılmış sinyal tekrar aday olmaz
-        state, r = self.setup_state()
-        r["durum"] = "hatirlatildi"
-        self.assertEqual(takip.reminder_candidates(state, lambda sym: False, NOW + 2 * 3600, CFG), [])
+class VirtualPositions(unittest.TestCase):
+    def entered_state(self, bakiye=4990):
+        state = {}
+        a, _ = hesap.resolve(fresh_text(bakiye), state, CFG, TZ, NOW)
+        takip.record_watch(state, dict(SIG), "x", NOW + 60)
+        r = state["sinyaller"][0]
+        plan = takip.market_plan(r, 2.0, a["risk"], a["max_notional"], CFG)
+        takip.mark_entered(r, plan, NOW + 120, "y", state["defter"]["anahtar"])
+        hesap.refresh(a, state, CFG, NOW + 120)
+        return state, r, a, plan
+
+    def test_entered_counts_as_slot_and_closes(self):
+        state, r, a, plan = self.entered_state()
+        self.assertEqual(a["bos_slot"], 1)
+        self.assertTrue(hesap.busy_coin("NEARUSDT", a, state))
+        self.assertIsNone(takip.position_status(r, 2.05))
+        self.assertEqual(takip.position_status(r, 2.10), "tp1")
+        k = takip.close_position(state, r, "tp1", NOW + 600, "z")
+        self.assertAlmostEqual(k, round(plan["tp1_net_usd"], 2), places=2)
+        hesap.refresh(a, state, CFG, NOW + 600)
+        self.assertEqual(a["bos_slot"], 2)
+        self.assertAlmostEqual(a["bakiye"], 4990 + k, places=2)
+        self.assertEqual(a["tahmini_kar"], k)
+
+    def test_stop_loss_pnl_is_risk(self):
+        state, r, a, plan = self.entered_state()
+        k = takip.close_position(state, r, "sl", NOW + 600, "z")
+        self.assertAlmostEqual(-k, plan["risk_total_usd"], places=1)
+        self.assertLessEqual(-k, a["risk"] + 0.01)
+
+    def test_position_gap(self):
+        state, r, a, plan = self.entered_state()
+        s0 = (NOW + 120) * 1000
+        self.assertEqual(takip.position_gap_status(r, candles([(2.02, 1.99, 2.0), (2.0, 1.94, 1.95)], s0), s0, 300_000), "sl")
+        self.assertEqual(takip.position_gap_status(r, candles([(2.11, 1.94, 2.0)], s0), s0, 300_000), "sl")  # temkinli
+        self.assertEqual(takip.position_gap_status(r, candles([(2.11, 1.99, 2.1)], s0), s0, 300_000), "tp1")
+
+    def test_manual_hesap_edit_overrides_ledger(self):
+        state, r, a, plan = self.entered_state()
+        takip.close_position(state, r, "tp1", NOW + 600, "z")
+        # Osman hesap.json'u güncelledi (bakiye 5010): defter sıfırlanır, onun bakiyesi geçerli
+        a2, _ = hesap.resolve(fresh_text(5010), state, CFG, TZ, NOW + 900)
+        self.assertEqual((a2["bakiye"], a2["tahmini_kar"]), (5010, 0))
+
+    def test_manual_edit_forgets_older_virtual_positions(self):
+        state, r, a, plan = self.entered_state()
+        from datetime import datetime
+        g = datetime.fromtimestamp(NOW + 3600, TZ).strftime("%Y-%m-%d %H:%M")
+        a2, _ = hesap.resolve(f'{{"bakiye": 4990, "acik_islemler": [], "guncelleme": "{g}"}}', state, CFG, TZ, NOW + 3600)
+        self.assertEqual(r["durum"], "unutuldu")
+        self.assertEqual(a2["bos_slot"], 2)
+
+    def test_simulated_target_resets_to_funded(self):
+        state, r, a, plan = self.entered_state(bakiye=5440)
+        state["defter"]["kar"] = 0.0
+        takip.close_position(state, r, "tp1", NOW + 600, "z")     # ~+$37 -> 5.450 üstü
+        notes = hesap.refresh(a, state, CFG, NOW + 600)
+        self.assertEqual(len(notes), 1)
+        self.assertIn("fonlu hesap: bakiye $5,000'e sıfırlandı", notes[0][1])
+        self.assertEqual((a["bakiye"], a["faz"], a["bos_slot"]), (5000.0, "fonlu", 2))
 
 
 if __name__ == "__main__":

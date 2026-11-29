@@ -165,9 +165,17 @@ def is_open_coin(sym, acik):
 
 
 # ---------------------------------------------------------------- ana çözümleme
+def virtual_open(state):
+    """Botun 'ŞİMDİ GİR' gönderdiği ve henüz TP1/stop olmamış (sanal açık) işlemler."""
+    return [r for r in state.get("sinyaller", []) if r.get("durum") == "girildi"]
+
+
 def resolve(text, state, cfg, tz, now_ts=None):
     """hesap.json metni (ya da None) + state -> (hesap, bildirimler).
-    bildirimler = [(başlık, metin, etiket)] ; state yerinde güncellenir."""
+    bildirimler = [(başlık, metin, etiket)] ; state yerinde güncellenir.
+
+    Bakiye = hesap.json bakiyesi + hesap.json en son değiştikten sonra kapanan sanal işlemlerin tahmini kâr/zararı.
+    Osman hesap.json'u değiştirdiği an onun yazdığı bakiye geçerli olur (defter sıfırlanır)."""
     now_ts = now_ts or time.time()
     hc = cfg["hesap"]
     warn = state.setdefault("uyari", {})
@@ -195,34 +203,65 @@ def resolve(text, state, cfg, tz, now_ts=None):
         state["hesap_son_iyi"] = data
         warn.pop("hesap_bozuk_ts", None)
 
-    phase = state.get("faz", FAZ_DEGERLENDIRME)
-    h = data_hash(data)
+    acct = dict(_data=data, _hash=data_hash(data), guncelleme=data.get("guncelleme"), kaynak=source, hata=err,
+                bayat_uyari=None)
+    stale_days = hc["guncelleme_uyari_gun"]
+    g_ts = data.get("guncelleme_ts")
+    if not g_ts or now_ts - g_ts > stale_days * 86400:
+        acct["bayat_uyari"] = f"⚠️ Bakiyeni güncelle (son: {data.get('guncelleme') or 'yok'})"
+    notes += refresh(acct, state, cfg, now_ts)
+    return acct, notes
+
+
+def _base(acct, state, cfg):
+    """(taban bakiye, açık işlemler, defter anahtarı) – fonlu sıfırlaması hesap.json değişene kadar geçerli."""
+    data, h = acct["_data"], acct["_hash"]
     reset = state.get("sifirlama")
+    if state.get("faz") == FAZ_FONLU and reset and reset.get("hash") == h:
+        return float(reset["bakiye"]), [], "sifirlama:" + h
+    if reset and reset.get("hash") != h:
+        state.pop("sifirlama", None)   # elle girilen bakiye artık geçerli
+    return data["bakiye"], data["acik_islemler"], h
+
+
+def refresh(acct, state, cfg, now_ts=None):
+    """Bakiye/risk/slotları yeniden hesaplar (sanal işlem kapanınca da çağrılır). Bildirim listesi döner."""
+    now_ts = now_ts or time.time()
+    hc = cfg["hesap"]
+    warn = state.setdefault("uyari", {})
+    notes = []
+    base, acik, key = _base(acct, state, cfg)
+    defter = state.get("defter") or {}
+    if defter.get("anahtar") != key:
+        # hesap.json değişti (ya da fonlu sıfırlama): Osman'ın yazdığı bakiye geçerli.
+        # Onun güncelleme saatinden önce açılmış sanal işlemler (ya da listesinde olanlar) unutulur.
+        if defter.get("anahtar") is not None:
+            cutoff = now_ts if key.startswith("sifirlama:") else (acct["_data"].get("guncelleme_ts") or now_ts)
+            for r in virtual_open(state):
+                if r.get("giris_ts", 0) < cutoff or is_open_coin(r["symbol"], acik):
+                    r["durum"], r["sonuc"] = "unutuldu", "hesap_guncellendi"
+        defter = state["defter"] = {"anahtar": key, "kar": 0.0}
+    phase = state.get("faz", FAZ_DEGERLENDIRME)
+    bakiye = round(base + float(defter.get("kar", 0.0)), 2)
 
     # Hedef geçildi -> fonlu hesap, bakiye fonlu_baslangic'a sıfırlanır
-    if phase == FAZ_DEGERLENDIRME and data["bakiye"] >= hc["hedef"]:
-        phase = FAZ_FONLU
+    if phase == FAZ_DEGERLENDIRME and bakiye >= hc["hedef"]:
         state["faz"] = FAZ_FONLU
-        reset = state["sifirlama"] = {"hash": h, "ts": int(now_ts), "eski_bakiye": data["bakiye"],
-                                      "bakiye": float(hc["fonlu_baslangic"])}
-        for r in state.get("sinyaller", []):   # eski hesabın bekleyen sinyalleri unutulur
-            if r.get("durum") == "aktif":
-                r["durum"], r["sonuc"] = "bitti", "fonlu_sifirlama"
+        state["sifirlama"] = {"hash": acct["_hash"], "ts": int(now_ts), "eski_bakiye": bakiye,
+                              "bakiye": float(hc["fonlu_baslangic"])}
+        for r in state.get("sinyaller", []):   # eski hesabın izlenen ve sanal açık işlemleri unutulur
+            if r.get("durum") in ("izleniyor", "girildi"):
+                r["durum"], r["sonuc"] = "unutuldu", "fonlu_sifirlama"
+        state["defter"] = {"anahtar": "sifirlama:" + acct["_hash"], "kar": 0.0}
         notes.append(("🎉 Hedef geçildi!",
                       f"🎉 Hedef ${hc['hedef']:,.0f} geçildi, fonlu hesap: bakiye "
                       f"${hc['fonlu_baslangic']:,.0f}'e sıfırlandı.\n\n"
-                      f"Bot artık bakiyeyi ${hc['fonlu_baslangic']:,.0f} kabul ediyor, açık işlem listesini "
-                      f"sıfırladı ve aynı risk kademeleriyle devam ediyor (taban ${hc['taban_fonlu']:,.0f}).\n"
+                      f"(Tahmini bakiye ${bakiye:,.2f} idi.) Bot artık bakiyeyi ${hc['fonlu_baslangic']:,.0f} kabul ediyor, "
+                      f"açık işlem listesini sıfırladı ve aynı risk kademeleriyle devam ediyor "
+                      f"(taban ${hc['taban_fonlu']:,.0f}).\n"
                       "Fonlu hesap açılınca hesap.json'daki bakiyeyi ve açık işlemleri güncelle.",
                       "tada"))
-
-    if phase == FAZ_FONLU and reset and reset.get("hash") == h:
-        # Osman hesap.json'u değiştirene kadar sıfırlanmış değerler geçerli
-        bakiye, acik, source = float(reset["bakiye"]), [], "fonlu hesap sıfırlaması"
-    else:
-        bakiye, acik = data["bakiye"], data["acik_islemler"]
-        if reset and reset.get("hash") != h:
-            state.pop("sifirlama", None)   # elle girilen bakiye artık geçerli
+        return notes + refresh(acct, state, cfg, now_ts)
 
     floor = floor_for(phase, hc)
     risk, why = risk_for(bakiye, floor, cfg)
@@ -236,13 +275,20 @@ def resolve(text, state, cfg, tz, now_ts=None):
     else:
         warn.pop("taban_bildirildi", None)
 
-    stale = None
-    if source != "fonlu hesap sıfırlaması":
-        g_ts = data.get("guncelleme_ts")
-        if not g_ts or now_ts - g_ts > hc["guncelleme_uyari_gun"] * 86400:
-            stale = f"⚠️ Bakiyeni güncelle (son: {data.get('guncelleme') or 'yok'})"
+    virt = virtual_open(state)
+    live = len(acik) + len(virt)
+    acct.update(bakiye=bakiye, hesap_bakiye=base, tahmini_kar=round(float(defter.get("kar", 0.0)), 2),
+                acik_islemler=acik, sanal_acik=[r["symbol"] for r in virt], faz=phase, taban=floor, risk=risk,
+                risk_neden=why, bos_slot=max(0, hc["max_slot"] - live), max_slot=hc["max_slot"],
+                max_notional=max_notional(bakiye, cfg))
+    if acct["kaynak"] != "fonlu hesap sıfırlaması" and key.startswith("sifirlama:"):
+        acct["kaynak"], acct["bayat_uyari"] = "fonlu hesap sıfırlaması", None
+    return notes
 
-    acct = dict(bakiye=bakiye, acik_islemler=acik, faz=phase, taban=floor, risk=risk, risk_neden=why,
-                bos_slot=free_slots(acik, cfg), max_slot=hc["max_slot"], max_notional=max_notional(bakiye, cfg),
-                guncelleme=data.get("guncelleme"), kaynak=source, bayat_uyari=stale, hata=err)
-    return acct, notes
+
+def busy_coin(sym, acct, state):
+    """Coin zaten açık (hesap.json) ya da bot tarafından izleniyor/sanal açık mı?"""
+    if is_open_coin(sym, acct["acik_islemler"]):
+        return True
+    b = coin_base(sym)
+    return any(coin_base(r["symbol"]) == b for r in state.get("sinyaller", []) if r.get("durum") in ("izleniyor", "girildi"))
