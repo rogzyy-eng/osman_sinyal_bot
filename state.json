@@ -1,7 +1,7 @@
 {
  "defter": {
   "anahtar": "69de2a273c5d",
-  "kar": -23.42
+  "kar": -25.42
  },
  "gunluk_ozet": "2026-11-30",
  "hesap_son_iyi": {
@@ -11,6 +11,16 @@
   "guncelleme_ts": 1795975800.0
  },
  "sent": {
+  "1000PEPEUSDT|SHORT": {
+   "at": "30.11.2026 14:51",
+   "entry": 0.0035023,
+   "setup": "breakout",
+   "sl": 0.0035143,
+   "tf": "5m",
+   "tp1": 0.00345,
+   "tp2": 0.0033835,
+   "ts": 1796039482
+  },
   "AAVEUSDT|LONG": {
    "at": "30.11.2026 11:10",
    "entry": 92.62,
@@ -60,6 +70,16 @@
    "tp1": 62.275,
    "tp2": 60.892,
    "ts": 1795991271
+  },
+  "LITUSDT|LONG": {
+   "at": "30.11.2026 14:51",
+   "entry": 2.8398,
+   "setup": "breakout",
+   "sl": 2.8241,
+   "tf": "5m",
+   "tp1": 2.8821,
+   "tp2": 2.8954,
+   "ts": 1796039482
   },
   "LITUSDT|SHORT": {
    "at": "30.11.2026 11:10",
@@ -601,7 +621,7 @@
    "at": "30.11.2026 13:53",
    "atr": 6.996562616623845,
    "breakout_time": "13:15",
-   "durum": "izleniyor",
+   "durum": "kacirildi",
    "entry": 1656.89,
    "id": "ETHUSDT|LONG|1796036025",
    "rr1": 2.84,
@@ -610,8 +630,8 @@
    "setup_tr": "Taze kırılım, geri teste limit",
    "side": "LONG",
    "sl": 1650.55,
-   "son_kontrol": 1796036749,
-   "sonuc": null,
+   "son_kontrol": 1796040027,
+   "sonuc": "kacirildi",
    "step": null,
    "symbol": "ETHUSDT",
    "tf": "15m",
@@ -631,12 +651,15 @@
    "atr": 0.019560518366361117,
    "breakout_time": "13:15",
    "defter": "69de2a273c5d",
-   "durum": "girildi",
+   "durum": "kapandi",
    "entry": 2.999,
    "giris": 2.997,
    "giris_at": "30.11.2026 14:01",
    "giris_ts": 1796036509,
    "id": "NEARUSDT|LONG|1796036025",
+   "kapanis_at": "30.11.2026 14:52",
+   "kapanis_ts": 1796039547,
+   "kar": -2.0,
    "miktar": 76.9,
    "risk_usd": 2.0,
    "rr1": 2.32,
@@ -645,8 +668,8 @@
    "setup_tr": "Taze kırılım, geri teste limit",
    "side": "LONG",
    "sl": 2.974,
-   "son_kontrol": 1796036749,
-   "sonuc": null,
+   "son_kontrol": 1796039547,
+   "sonuc": "sl",
    "step": null,
    "symbol": "NEARUSDT",
    "tf": "15m",
@@ -661,7 +684,67 @@
     2.98,
     2.999
    ]
+  },
+  {
+   "at": "30.11.2026 14:51",
+   "atr": 1.1607083863624706e-05,
+   "breakout_time": "14:35",
+   "durum": "izleniyor",
+   "entry": 0.0035023,
+   "id": "1000PEPEUSDT|SHORT|1796039482",
+   "rr1": 3.34,
+   "rr2": 7.84,
+   "setup": "breakout",
+   "setup_tr": "Kırılım sonrası geri test",
+   "side": "SHORT",
+   "sl": 0.0035143,
+   "son_kontrol": 1796040207,
+   "sonuc": null,
+   "step": null,
+   "symbol": "1000PEPEUSDT",
+   "tf": "5m",
+   "tick": 1.0000000000000001e-07,
+   "touches": 6,
+   "tp1": 0.00345,
+   "tp2": 0.0033835,
+   "ts": 1796039482,
+   "vol_mult": 3.86,
+   "zone": [
+    0.0035023,
+    0.0035108
+   ]
+  },
+  {
+   "at": "30.11.2026 14:51",
+   "atr": 0.015030513204815943,
+   "breakout_time": "14:15",
+   "durum": "kacirildi",
+   "entry": 2.8398,
+   "id": "LITUSDT|LONG|1796039482",
+   "rr1": 2.23,
+   "rr2": 2.97,
+   "setup": "breakout",
+   "setup_tr": "Kırılım sonrası geri test",
+   "side": "LONG",
+   "sl": 2.8241,
+   "son_kontrol": 1796039787,
+   "sonuc": "kacirildi",
+   "step": null,
+   "symbol": "LITUSDT",
+   "tf": "5m",
+   "tick": 0.0001,
+   "touches": 7,
+   "tp1": 2.8821,
+   "tp2": 2.8954,
+   "ts": 1796039482,
+   "vol_mult": 16.18,
+   "zone": [
+    2.8287,
+    2.8398
+   ]
   }
  ],
- "uyari": {}
+ "uyari": {
+  "taban_bildirildi": true
+ }
 }
