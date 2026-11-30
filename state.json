@@ -11,6 +11,16 @@
   "guncelleme_ts": 1795975800.0
  },
  "sent": {
+  "AAVEUSDT|LONG": {
+   "at": "30.11.2026 11:10",
+   "entry": 92.62,
+   "setup": "sr",
+   "sl": 92.18,
+   "tf": "15m",
+   "tp1": 94.95,
+   "tp2": 95.67,
+   "ts": 1796026249
+  },
   "BTCUSDT|LONG": {
    "at": "29.11.2026 23:56",
    "entry": 60186.0,
@@ -50,6 +60,16 @@
    "tp1": 62.275,
    "tp2": 60.892,
    "ts": 1795991271
+  },
+  "LITUSDT|SHORT": {
+   "at": "30.11.2026 11:10",
+   "entry": 2.8436,
+   "setup": "breakout",
+   "sl": 2.8583,
+   "tf": "5m",
+   "tp1": 2.7833,
+   "tp2": 2.7679,
+   "ts": 1796026249
   },
   "LTCUSDT|SHORT": {
    "at": "30.11.2026 09:24",
@@ -440,7 +460,7 @@
    "setup_tr": "Kırılım sonrası geri test",
    "side": "SHORT",
    "sl": 43.73,
-   "son_kontrol": 1796020601,
+   "son_kontrol": 1796026974,
    "sonuc": null,
    "step": null,
    "symbol": "LTCUSDT",
@@ -494,6 +514,71 @@
    "zone": [
     184.45,
     184.89
+   ]
+  },
+  {
+   "at": "30.11.2026 11:10",
+   "atr": 0.012448986737599832,
+   "breakout_time": "10:35",
+   "durum": "izleniyor",
+   "entry": 2.8436,
+   "id": "LITUSDT|SHORT|1796026249",
+   "rr1": 3.42,
+   "rr2": 4.33,
+   "setup": "breakout",
+   "setup_tr": "Kırılım sonrası geri test",
+   "side": "SHORT",
+   "sl": 2.8583,
+   "son_kontrol": 1796026974,
+   "sonuc": null,
+   "step": null,
+   "symbol": "LITUSDT",
+   "tf": "5m",
+   "tick": 0.0001,
+   "touches": 6,
+   "tp1": 2.7833,
+   "tp2": 2.7679,
+   "ts": 1796026249,
+   "vol_mult": 5.84,
+   "zone": [
+    2.8436,
+    2.8545
+   ]
+  },
+  {
+   "at": "30.11.2026 11:10",
+   "atr": 0.5150270501132614,
+   "breakout_time": null,
+   "defter": "69de2a273c5d",
+   "durum": "girildi",
+   "entry": 92.62,
+   "giris": 92.71,
+   "giris_at": "30.11.2026 11:14",
+   "giris_ts": 1796026494,
+   "id": "AAVEUSDT|LONG|1796026249",
+   "miktar": 3.21,
+   "risk_usd": 2.0,
+   "rr1": 4.39,
+   "rr2": 5.79,
+   "setup": "sr",
+   "setup_tr": "Destek tepkisi (destekten alım)",
+   "side": "LONG",
+   "sl": 92.18,
+   "son_kontrol": 1796026974,
+   "sonuc": null,
+   "step": null,
+   "symbol": "AAVEUSDT",
+   "tf": "15m",
+   "tick": 0.01,
+   "touches": 7,
+   "tp1": 94.95,
+   "tp2": 95.67,
+   "ts": 1796026249,
+   "ucret": 0.0005,
+   "vol_mult": null,
+   "zone": [
+    92.34,
+    92.62
    ]
   }
  ],
