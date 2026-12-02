@@ -1,6 +1,6 @@
 {
   "_nasil": "Bu dosyayı DEĞİŞTİRMEN GEREKMEZ: bot bakiyeyi ve kendi işlemlerini kendisi takip eder. Sadece botun tahmini gerçek hesabından çok saparsa düzelt. bakiye: Breakout'taki gerçekleşmiş bakiye (nokta ile, örn 4874.90). acik_islemler: botun bilmediği açık pozisyonların / bekleyen limit emirlerin (boşsa []). guncelleme: bugünün tarihi ve saati (bu saatten önce açılmış bot işlemleri unutulur). Tırnak ve virgülleri silme.",
-  "bakiye": 4874.90,
+  "bakiye": 4853,26,
   "acik_islemler": [],
   "guncelleme": "2026-11-29 21:10"
 }
