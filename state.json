@@ -3,7 +3,7 @@
   "anahtar": "69de2a273c5d",
   "kar": -25.42
  },
- "gunluk_ozet": "2026-12-01",
+ "gunluk_ozet": "2026-12-02",
  "hesap_son_iyi": {
   "acik_islemler": [],
   "bakiye": 4874.9,
@@ -61,16 +61,6 @@
    "tp2": 2.7679,
    "ts": 1796026249
   },
-  "LTCUSDT|SHORT": {
-   "at": "30.11.2026 09:24",
-   "entry": 43.52,
-   "setup": "breakout",
-   "sl": 43.73,
-   "tf": "15m",
-   "tp1": 42.96,
-   "tp2": 42.77,
-   "ts": 1796019876
-  },
   "NEARUSDT|LONG": {
    "at": "30.11.2026 13:53",
    "entry": 2.999,
@@ -80,16 +70,6 @@
    "tp1": 3.065,
    "tp2": 3.127,
    "ts": 1796036025
-  },
-  "TAOUSDT|SHORT": {
-   "at": "30.11.2026 09:24",
-   "entry": 184.45,
-   "setup": "breakout",
-   "sl": 185.05,
-   "tf": "5m",
-   "tp1": 182.86,
-   "tp2": 182.27,
-   "ts": 1796019876
   }
  },
  "sinyaller": [
