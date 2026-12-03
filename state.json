@@ -3,7 +3,7 @@
   "anahtar": "69de2a273c5d",
   "kar": -25.42
  },
- "gunluk_ozet": "2026-12-02",
+ "gunluk_ozet": "2026-12-03",
  "hesap_son_iyi": {
   "acik_islemler": [],
   "bakiye": 4874.9,
@@ -12,84 +12,6 @@
  },
  "sent": {},
  "sinyaller": [
-  {
-   "at": "30.11.2026 09:24",
-   "atr": 0.19966163159052913,
-   "breakout_time": "08:15",
-   "defter": "69de2a273c5d",
-   "durum": "kapandi",
-   "entry": 43.52,
-   "giris": 43.49,
-   "giris_at": "30.11.2026 09:25",
-   "giris_ts": 1796019941,
-   "id": "LTCUSDT|SHORT|1796019876",
-   "kapanis_at": "30.11.2026 13:53",
-   "kapanis_ts": 1796036029,
-   "kar": -2.0,
-   "miktar": 7.05,
-   "risk_usd": 2.0,
-   "rr1": 2.15,
-   "rr2": 2.92,
-   "setup": "breakout",
-   "setup_tr": "Kırılım sonrası geri test",
-   "side": "SHORT",
-   "sl": 43.73,
-   "son_kontrol": 1796032168,
-   "sonuc": "sl",
-   "step": null,
-   "symbol": "LTCUSDT",
-   "tf": "15m",
-   "tick": 0.01,
-   "touches": 6,
-   "tp1": 42.96,
-   "tp2": 42.77,
-   "ts": 1796019876,
-   "ucret": 0.0005,
-   "vol_mult": 1.7,
-   "zone": [
-    43.52,
-    43.67
-   ]
-  },
-  {
-   "at": "30.11.2026 09:24",
-   "atr": 0.5113753142361779,
-   "breakout_time": "09:15",
-   "defter": "69de2a273c5d",
-   "durum": "kapandi",
-   "entry": 184.45,
-   "giris": 184.43,
-   "giris_at": "30.11.2026 09:24",
-   "giris_ts": 1796019881,
-   "id": "TAOUSDT|SHORT|1796019876",
-   "kapanis_at": "30.11.2026 09:29",
-   "kapanis_ts": 1796020181,
-   "kar": -2.0,
-   "miktar": 2.48,
-   "risk_usd": 2.0,
-   "rr1": 1.93,
-   "rr2": 2.72,
-   "setup": "breakout",
-   "setup_tr": "Taze kırılım, geri teste limit",
-   "side": "SHORT",
-   "sl": 185.05,
-   "son_kontrol": 1796020181,
-   "sonuc": "sl",
-   "step": null,
-   "symbol": "TAOUSDT",
-   "tf": "5m",
-   "tick": 0.01,
-   "touches": 4,
-   "tp1": 182.86,
-   "tp2": 182.27,
-   "ts": 1796019876,
-   "ucret": 0.0005,
-   "vol_mult": 2.27,
-   "zone": [
-    184.45,
-    184.89
-   ]
-  },
   {
    "at": "30.11.2026 11:10",
    "atr": 0.012448986737599832,
@@ -286,7 +208,7 @@
   }
  ],
  "uyari": {
-  "hesap_bozuk_ts": 1796255107,
+  "hesap_bozuk_ts": 1796280898,
   "taban_bildirildi": true
  }
 }
