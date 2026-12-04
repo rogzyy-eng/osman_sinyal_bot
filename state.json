@@ -3,7 +3,7 @@
   "anahtar": "69de2a273c5d",
   "kar": -25.42
  },
- "gunluk_ozet": "2026-12-03",
+ "gunluk_ozet": "2026-12-04",
  "hesap_son_iyi": {
   "acik_islemler": [],
   "bakiye": 4874.9,
@@ -13,7 +13,7 @@
  "sent": {},
  "sinyaller": [],
  "uyari": {
-  "hesap_bozuk_ts": 1796330659,
+  "hesap_bozuk_ts": 1796364540,
   "taban_bildirildi": true
  }
 }
