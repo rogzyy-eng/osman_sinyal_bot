@@ -1,0 +1,91 @@
+name: Altın sinyalleri
+
+on:
+  schedule:
+    - cron: "*/15 * * * 1-5"   # hafta içi her 15 dk (UTC). GitHub yoğunlukta 5-15 dk geciktirebilir.
+  workflow_dispatch:
+    inputs:
+      test_bildirimi:
+        description: "Sadece TEST bildirimi gönder (bağlantıyı denemek için)"
+        type: boolean
+        default: false
+      tek_tur:
+        description: "Tek kontrol yap (13 dk döngü yok)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write   # altin/state.json (gönderilen sinyaller) geri kaydedilsin
+  actions: write    # canlı tutma
+
+concurrency:
+  group: altin-sinyal
+  cancel-in-progress: false
+
+jobs:
+  altin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Kütüphaneleri kur
+        run: pip install -r requirements.txt
+
+      - name: Altın kurulumlarını tara ve gönder
+        id: altin
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}     # mevcut kripto botuyla aynı konu
+          NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}     # isteğe bağlı
+          TEST_BILDIRIMI: ${{ inputs.test_bildirimi }}
+          TEK_TUR: ${{ inputs.tek_tur }}
+        run: |
+          if [ "$TEST_BILDIRIMI" = "true" ]; then
+            python -m altin --test-notify
+          elif [ "$TEK_TUR" = "true" ]; then
+            python -m altin --tek-tur
+          else
+            python -m altin --sure 13
+          fi
+
+      - name: state.json kaydet
+        if: always()
+        run: |
+          if git diff --quiet -- altin/state.json; then
+            echo "altin/state.json değişmedi."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add altin/state.json
+          git commit -m "Altın sinyal kaydı güncellendi [skip ci]"
+          for i in 1 2 3; do
+            git pull --rebase --autostash && git push && exit 0
+            sleep 5
+          done
+          echo "altin/state.json gönderilemedi" && exit 1
+
+      - name: Canlı tut (günde 1 kez)
+        if: github.event_name == 'schedule'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(date -u +%H)" = "08" ] && [ "$(date -u +%M)" -lt 20 ]; then
+            gh api -X PUT "repos/${{ github.repository }}/actions/workflows/altin.yml/enable" && echo "iş akışı canlı tutuldu"
+          fi
+
+      - name: Grafikleri sakla (3 gün)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: altin-grafikler-${{ github.run_id }}
+          path: charts/altin_*.png
+          if-no-files-found: ignore
+          retention-days: 3
