@@ -1,5 +1,6 @@
 """Kullanım:
-  python -m altin                 # ~13 dk boyunca her dakika kontrol, sinyal varsa ntfy ile gönder
+  python -m altin                 # ~5s45dk boyunca her dakika kontrol, sinyal varsa ntfy ile gönder
+                                  # (süre dolunca iş akışı kendini yeniden başlatır; hafta sonu durur)
   python -m altin --tek-tur       # tek kontrol
   python -m altin --kuru          # bildirim gönderme, sadece yazdır
   python -m altin --test-notify   # tek test bildirimi gönder ve çık
@@ -8,6 +9,7 @@ import argparse
 import json
 import os
 import statistics
+import subprocess
 import sys
 import time
 from collections import deque
@@ -40,6 +42,51 @@ def state_yaz(st):
     st["sinyaller"] = st.get("sinyaller", [])[-50:]
     with open(STATE, "w", encoding="utf-8") as f:
         json.dump(st, f, ensure_ascii=False, indent=1)
+
+
+YOKSAY_HAFTA_SONU = False   # sadece hata ayıklama (zincir testi)
+
+
+def hafta_sonu_kapali(now=None):
+    """Altın haftalık kapanış: Cuma ~22:00 UTC -> Pazar 22:00 UTC. (Cuma 21:45'ten itibaren kapalı say.)"""
+    if YOKSAY_HAFTA_SONU:
+        return False
+    now = now or datetime.now(timezone.utc)
+    dk = now.hour * 60 + now.minute
+    wd = now.weekday()
+    return (wd == 4 and dk >= 21 * 60 + 45) or wd == 5 or (wd == 6 and dk < 22 * 60)
+
+
+def cikti_yaz(anahtar, deger):
+    yol = os.environ.get("GITHUB_OUTPUT")
+    if yol:
+        with open(yol, "a", encoding="utf-8") as f:
+            f.write(f"{anahtar}={deger}\n")
+
+
+def state_commit():
+    """Actions içinde state.json'u hemen depoya geri yaz (uzun çalışmada sinyal kaydı kaybolmasın)."""
+    if os.environ.get("GITHUB_ACTIONS") != "true":
+        return
+    try:
+        def git(*a, kontrol=True):
+            return subprocess.run(["git", *a], cwd=os.path.dirname(KLASOR), check=kontrol,
+                                  capture_output=True, text=True, timeout=60)
+        if git("diff", "--quiet", "--", "altin/state.json", kontrol=False).returncode == 0:
+            return
+        git("config", "user.name", "github-actions[bot]")
+        git("config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com")
+        git("add", "altin/state.json")
+        git("commit", "-m", "Altın sinyal kaydı güncellendi [skip ci]")
+        for _ in range(3):
+            if git("pull", "--rebase", "--autostash", kontrol=False).returncode == 0 and \
+                    git("push", kontrol=False).returncode == 0:
+                log("[state] altin/state.json depoya yazıldı")
+                return
+            time.sleep(5)
+        log("[uyarı] state.json gönderilemedi (iş sonunda tekrar denenecek)")
+    except Exception as e:  # noqa
+        log(f"[uyarı] state commit hatası: {str(e)[:150]}")
 
 
 def tekrar_mi(st, sig, simdi_ts):
@@ -104,6 +151,7 @@ def sinyal_gonder(sig, d15, kaynak, kuru, st):
         "giris": sig.giris, "stop": sig.stop, "hedef": sig.hedef, "risk": sig.risk, "rr": sig.rr,
         "mum": str(sig.mum_zamani), "sebep": sig.sebep})
     state_yaz(st)
+    state_commit()
     return True
 
 
@@ -147,18 +195,26 @@ def main():
     ap.add_argument("--tek-tur", action="store_true")
     ap.add_argument("--kuru", action="store_true")
     ap.add_argument("--test-notify", action="store_true")
-    ap.add_argument("--sure", type=float, default=13.0, help="döngü süresi (dk)")
+    ap.add_argument("--sure", type=float, default=345.0, help="döngü süresi (dk); varsayılan 5s45dk")
+    ap.add_argument("--hafta-sonu-yoksay", action="store_true", help="sadece hata ayıklama")
     a = ap.parse_args()
+    global YOKSAY_HAFTA_SONU
+    YOKSAY_HAFTA_SONU = a.hafta_sonu_yoksay
     if a.test_notify:
         return test_bildirimi(a.kuru)
 
     st = state_oku()
     bitis = time.time() + a.sure * 60
     kaynak, gecmis, hatalar = None, deque(maxlen=5), 0
+    kapali_sayac = 0
+    cikti_yaz("yeniden", "false")
     while True:
+        if hafta_sonu_kapali() and not a.tek_tur:
+            log("[bilgi] hafta sonu kapanışı; çıkılıyor (pazar 22:00 UTC'den sonra cron yeniden başlatır)")
+            return 0
         try:
             sig, msg, kaynak, d15, simdi = tur(kaynak, gecmis)
-            hatalar = 0
+            hatalar = kapali_sayac = 0
             if sig:
                 sebep = tekrar_mi(st, sig, time.time())
                 if sebep:
@@ -166,14 +222,27 @@ def main():
                 else:
                     sinyal_gonder(sig, d15, kaynak, a.kuru, st)
         except veri.PiyasaKapali as e:
-            log(f"[bilgi] {e}; çıkılıyor")
-            return 0
+            kapali_sayac += 1
+            if kapali_sayac == 1 or kapali_sayac % 15 == 0:
+                log(f"[bilgi] {e}; günlük ara / kapalı, bekleniyor")
+            if a.tek_tur:
+                return 0
         except Exception as e:  # noqa
             hatalar += 1
             log(f"[hata] {type(e).__name__}: {str(e)[:200]}")
-            if hatalar >= 3 or a.tek_tur:
+            if a.tek_tur:
                 return 1
-        if a.tek_tur or time.time() > bitis - 20:
+            if hatalar >= 20:       # ~20 dk üst üste hata: çık, cron yedek başlatıcı yeniden dener
+                log("[HATA] üst üste 20 hata; çıkılıyor")
+                return 1
+        if a.tek_tur:
+            return 0
+        if time.time() > bitis - 15:
+            if hafta_sonu_kapali():
+                log("[bilgi] süre doldu, hafta sonu: yeniden başlatma yok")
+            else:
+                log("[bilgi] süre doldu; yeni tur başlatılacak")
+                cikti_yaz("yeniden", "true")
             return 0
         # bir sonraki dakikanın 6. saniyesine kadar bekle (yeni 1 dk mum kapanır)
         n = time.time()
