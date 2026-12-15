@@ -1,1 +1,16 @@
-{"sinyaller": []}
+{
+ "sinyaller": [
+  {
+   "ts": 1797300907.6422799,
+   "zaman": "2026-12-15T05:15:07+03:00",
+   "yon": "SHORT",
+   "giris": 3672.25,
+   "stop": 3676.03,
+   "hedef": 3660.93,
+   "risk": 3.78,
+   "rr": 3.0,
+   "mum": "2026-12-15 02:13:00+00:00",
+   "sebep": "trend yönünde geri çekilme (15d EMA20/50 3669.5-3673.1, düşüş trendi devamı); 1 dk onay: yutan ayı mumu"
+  }
+ ]
+}
