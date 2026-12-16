@@ -71,6 +71,18 @@
    "rr": 3.0,
    "mum": "2026-12-16 05:20:00+00:00",
    "sebep": "trend yönünde geri çekilme (15d EMA20/50 3688.3-3692.2, düşüş trendi devamı); 1 dk onay: pin bar (üst fitil)"
+  },
+  {
+   "ts": 1797401947.807429,
+   "zaman": "2026-12-16T09:19:07+03:00",
+   "yon": "LONG",
+   "giris": 3679.09,
+   "stop": 3676.09,
+   "hedef": 3688.09,
+   "risk": 3.0,
+   "rr": 3.0,
+   "mum": "2026-12-16 06:18:00+00:00",
+   "sebep": "kırılım retesti: eski direnç → destek 3678.8 (15d+1s+4s); 1 dk onay: yutan boğa mumu"
   }
  ]
 }
