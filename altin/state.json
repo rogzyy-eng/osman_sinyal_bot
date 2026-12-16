@@ -59,6 +59,18 @@
    "rr": 3.0,
    "mum": "2026-12-15 19:43:00+00:00",
    "sebep": "direnç 3715.4 (15d+1s+4s, skor 14); 1 dk onay: pin bar (üst fitil)"
+  },
+  {
+   "ts": 1797398468.265786,
+   "zaman": "2026-12-16T08:21:08+03:00",
+   "yon": "SHORT",
+   "giris": 3690.49,
+   "stop": 3694.28,
+   "hedef": 3679.11,
+   "risk": 3.79,
+   "rr": 3.0,
+   "mum": "2026-12-16 05:20:00+00:00",
+   "sebep": "trend yönünde geri çekilme (15d EMA20/50 3688.3-3692.2, düşüş trendi devamı); 1 dk onay: pin bar (üst fitil)"
   }
  ]
 }
