@@ -107,6 +107,18 @@
    "rr": 3.0,
    "mum": "2026-12-16 08:21:00+00:00",
    "sebep": "destek 3669.4 (15d+1s+4s, skor 10); 1 dk onay: pin bar (alt fitil)"
+  },
+  {
+   "ts": 1797418387.4339666,
+   "zaman": "2026-12-16T13:53:07+03:00",
+   "yon": "LONG",
+   "giris": 3650.35,
+   "stop": 3646.52,
+   "hedef": 3668.55,
+   "risk": 3.84,
+   "rr": 4.74,
+   "mum": "2026-12-16 10:52:00+00:00",
+   "sebep": "destek 3648.6 (15d+1s+4s+gün+yuvarlak, skor 21); 1 dk onay: pin bar (alt fitil)"
   }
  ]
 }
