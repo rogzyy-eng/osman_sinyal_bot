@@ -155,6 +155,18 @@
    "rr": 3.0,
    "mum": "2026-12-16 14:18:00+00:00",
    "sebep": "direnç 3638.3 (1s+4s, skor 8); 1 dk onay: pin bar (üst fitil)"
+  },
+  {
+   "ts": 1797432247.7084997,
+   "zaman": "2026-12-16T17:44:07+03:00",
+   "yon": "LONG",
+   "giris": 3637.62,
+   "stop": 3633.64,
+   "hedef": 3649.54,
+   "risk": 3.97,
+   "rr": 3.0,
+   "mum": "2026-12-16 14:43:00+00:00",
+   "sebep": "destek 3637.5 (1s+4s, skor 8); 1 dk onay: yutan boğa mumu"
   }
  ]
 }
