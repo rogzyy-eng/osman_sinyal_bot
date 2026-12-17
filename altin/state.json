@@ -203,6 +203,18 @@
    "rr": 3.18,
    "mum": "2026-12-16 23:32:00+00:00",
    "sebep": "destek 3669.0 (15d+1s+4s, skor 19); 1 dk onay: yutan boğa mumu"
+  },
+  {
+   "ts": 1797469867.306596,
+   "zaman": "2026-12-17T04:11:07+03:00",
+   "yon": "SHORT",
+   "giris": 3668.34,
+   "stop": 3671.72,
+   "hedef": 3658.22,
+   "risk": 3.38,
+   "rr": 3.0,
+   "mum": "2026-12-17 01:10:00+00:00",
+   "sebep": "kırılım retesti: eski destek → direnç 3668.8 (15d+1s+4s); 1 dk onay: pin bar (üst fitil)"
   }
  ]
 }
