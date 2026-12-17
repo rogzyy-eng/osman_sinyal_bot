@@ -287,6 +287,18 @@
    "rr": 3.0,
    "mum": "2026-12-17 09:40:00+00:00",
    "sebep": "direnç 3681.9 (15d+1s+4s, skor 14); 1 dk onay: yutan ayı mumu"
+  },
+  {
+   "ts": 1797506107.7188685,
+   "zaman": "2026-12-17T14:15:07+03:00",
+   "yon": "LONG",
+   "giris": 3672.6,
+   "stop": 3669.52,
+   "hedef": 3682.38,
+   "risk": 3.08,
+   "rr": 3.18,
+   "mum": "2026-12-17 11:14:00+00:00",
+   "sebep": "trend yönünde geri çekilme (15d EMA20/50 3672.3-3676.6, yükseliş trendi devamı); 1 dk onay: pin bar (alt fitil)"
   }
  ]
 }
