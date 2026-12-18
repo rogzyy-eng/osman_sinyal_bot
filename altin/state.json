@@ -419,6 +419,18 @@
    "rr": 4.33,
    "mum": "2026-12-18 04:30:00+00:00",
    "sebep": "kırılım retesti: eski direnç → destek 3669.4 (15d+1s+4s); 1 dk onay: pin bar (alt fitil)"
+  },
+  {
+   "ts": 1797579427.592705,
+   "zaman": "2026-12-18T10:37:07+03:00",
+   "yon": "SHORT",
+   "giris": 3668.7,
+   "stop": 3671.7,
+   "hedef": 3659.7,
+   "risk": 3.0,
+   "rr": 3.0,
+   "mum": "2026-12-18 07:36:00+00:00",
+   "sebep": "direnç 3669.0 (15d+1s+4s, skor 17); 1 dk onay: pin bar (üst fitil)"
   }
  ]
 }
