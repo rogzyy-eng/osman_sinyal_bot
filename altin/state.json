@@ -1,18 +1,6 @@
 {
  "sinyaller": [
   {
-   "ts": 1797300907.6422799,
-   "zaman": "2026-12-15T05:15:07+03:00",
-   "yon": "SHORT",
-   "giris": 3672.25,
-   "stop": 3676.03,
-   "hedef": 3660.93,
-   "risk": 3.78,
-   "rr": 3.0,
-   "mum": "2026-12-15 02:13:00+00:00",
-   "sebep": "trend yönünde geri çekilme (15d EMA20/50 3669.5-3673.1, düşüş trendi devamı); 1 dk onay: yutan ayı mumu"
-  },
-  {
    "ts": 1797334327.4132776,
    "zaman": "2026-12-15T14:32:07+03:00",
    "yon": "LONG",
@@ -599,6 +587,18 @@
    "rr": 3.0,
    "mum": "2026-12-21 13:39:00+00:00",
    "sebep": "direnç 3637.3 (15d+1s+4s, skor 9); 1 dk onay: pin bar (üst fitil)"
+  },
+  {
+   "ts": 1797883927.8689582,
+   "zaman": "2026-12-21T23:12:07+03:00",
+   "yon": "LONG",
+   "giris": 3612.11,
+   "stop": 3608.53,
+   "hedef": 3622.83,
+   "risk": 3.57,
+   "rr": 3.0,
+   "mum": "2026-12-21 20:11:00+00:00",
+   "sebep": "destek 3610.6 (15d+1s+4s, skor 9); 1 dk onay: pin bar (alt fitil)"
   }
  ]
 }
