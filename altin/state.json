@@ -551,6 +551,18 @@
    "rr": 3.0,
    "mum": "2026-12-21 03:31:00+00:00",
    "sebep": "direnç 3648.3 (15d+1s+4s+gün+yuvarlak, skor 21); 1 dk onay: yutan ayı mumu"
+  },
+  {
+   "ts": 1797831127.5170622,
+   "zaman": "2026-12-21T08:32:07+03:00",
+   "yon": "LONG",
+   "giris": 3659.88,
+   "stop": 3656.5,
+   "hedef": 3670.0,
+   "risk": 3.38,
+   "rr": 3.0,
+   "mum": "2026-12-21 05:30:00+00:00",
+   "sebep": "trend yönünde geri çekilme (15d EMA20/50 3659.9-3660.0, yükseliş trendi devamı); 1 dk onay: yutan boğa mumu"
   }
  ]
 }
