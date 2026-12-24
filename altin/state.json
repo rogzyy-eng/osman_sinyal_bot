@@ -1,18 +1,6 @@
 {
  "sinyaller": [
   {
-   "ts": 1797409327.5676746,
-   "zaman": "2026-12-16T11:22:07+03:00",
-   "yon": "LONG",
-   "giris": 3669.5,
-   "stop": 3666.5,
-   "hedef": 3678.5,
-   "risk": 3.0,
-   "rr": 3.0,
-   "mum": "2026-12-16 08:21:00+00:00",
-   "sebep": "destek 3669.4 (15d+1s+4s, skor 10); 1 dk onay: pin bar (alt fitil)"
-  },
-  {
    "ts": 1797418387.4339666,
    "zaman": "2026-12-16T13:53:07+03:00",
    "yon": "LONG",
@@ -599,6 +587,18 @@
    "rr": 3.0,
    "mum": "2026-12-24 08:31:00+00:00",
    "sebep": "direnç 3653.6 (15d+1s+4s+yuvarlak, skor 61); 1 dk onay: yutan ayı mumu"
+  },
+  {
+   "ts": 1798135147.7896886,
+   "zaman": "2026-12-24T20:59:07+03:00",
+   "yon": "LONG",
+   "giris": 3629.29,
+   "stop": 3625.6,
+   "hedef": 3640.35,
+   "risk": 3.69,
+   "rr": 3.0,
+   "mum": "2026-12-24 17:58:00+00:00",
+   "sebep": "kırılım retesti: eski direnç → destek 3627.7 (15d+1s+4s+gün); 1 dk onay: yutan boğa mumu"
   }
  ]
 }
